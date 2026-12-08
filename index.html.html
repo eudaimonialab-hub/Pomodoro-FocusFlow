@@ -1,0 +1,3008 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pomodoro Estudio y Trabajo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+    .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .progress-ring__circle {
+      transition: stroke-dashoffset 0.35s linear, stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-[#F3EFFF] text-slate-800 min-h-screen flex justify-center">
+
+  <!-- CONTENEDOR PRINCIPAL MOBILE-FIRST (ADAPTABLE A TABLET) -->
+  <div id="app-shell" class="w-full max-w-md md:max-w-xl min-h-screen bg-[#F3EFFF] shadow-xl flex flex-col justify-between relative border-x border-black/5 transition-colors duration-300">
+
+    <!-- ================= ENCABEZADO SUPERIOR ================= -->
+    <header id="app-header" class="px-4 pt-4 pb-3 bg-white/80 backdrop-blur-md sticky top-0 z-30 border-b border-slate-200/60 space-y-3 transition-colors duration-300">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <div id="brand-badge" class="w-9 h-9 rounded-2xl bg-cyan-600 text-white flex items-center justify-center shadow-sm transition-colors">
+            <i data-lucide="timer" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 id="app-title" class="font-display font-extrabold text-base text-slate-900 leading-tight">FocusFlow</h1>
+            <p id="app-subtitle" class="text-[11px] font-medium text-slate-500">Estudio & Trabajo</p>
+          </div>
+        </div>
+
+        <!-- SELECTOR DE FONDO SEGÚN ESTADO DE ÁNIMO -->
+        <div class="flex items-center gap-1.5 bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/70" title="Cambiar fondo según tu ánimo">
+          <button onclick="setBgTheme('lavender')" id="bg-btn-lavender" aria-label="Lavanda" class="w-5 h-5 rounded-full bg-[#E9E2FF] border-2 border-cyan-600 transition transform active:scale-90"></button>
+          <button onclick="setBgTheme('mint')" id="bg-btn-mint" aria-label="Menta" class="w-5 h-5 rounded-full bg-[#DCFCE7] border-2 border-transparent transition transform active:scale-90"></button>
+          <button onclick="setBgTheme('peach')" id="bg-btn-peach" aria-label="Durazno" class="w-5 h-5 rounded-full bg-[#FFEDD5] border-2 border-transparent transition transform active:scale-90"></button>
+          <button onclick="setBgTheme('sky')" id="bg-btn-sky" aria-label="Cielo" class="w-5 h-5 rounded-full bg-[#E0F2FE] border-2 border-transparent transition transform active:scale-90"></button>
+          <button onclick="setBgTheme('cream')" id="bg-btn-cream" aria-label="Crema" class="w-5 h-5 rounded-full bg-[#FEF9C3] border-2 border-transparent transition transform active:scale-90"></button>
+          <button onclick="setBgTheme('night')" id="bg-btn-night" aria-label="Noche" class="w-5 h-5 rounded-full bg-slate-800 border-2 border-transparent transition transform active:scale-90"></button>
+        </div>
+      </div>
+
+      <!-- SELECTOR PRINCIPAL: ESTUDIO VS TRABAJO -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+        <button id="mode-btn-study" onclick="switchMode('study')" class="py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-2 bg-cyan-600 text-white shadow-sm transition-all">
+          <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+          <span>Estudio</span>
+        </button>
+        <button id="mode-btn-work" onclick="switchMode('work')" class="py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 transition-all">
+          <i data-lucide="briefcase" class="w-4 h-4"></i>
+          <span>Trabajo</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================= CONTENIDO PRINCIPAL ================= -->
+    <main class="flex-1 overflow-y-auto px-4 py-4 pb-24">
+
+      <!-- VISTA 1: RELOJ POMODORO -->
+      <section id="view-timer" class="space-y-4 animate-fade-in">
+
+        <!-- TARJETA DE TAREA / MATERIA EN FOCO -->
+        <div id="focus-card" class="bg-white rounded-3xl p-4 border border-cyan-100 shadow-sm flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="focus-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-lg bg-cyan-50 text-cyan-700">Estudio</span>
+              <span id="frozen-indicator" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800">Tiempo guardado</span>
+            </div>
+            <h2 id="focus-parent-title" class="font-display font-bold text-sm text-slate-900 truncate mt-1">Sin materia seleccionada</h2>
+            <p id="focus-task-title" class="text-xs text-slate-500 truncate">Creá tu primera materia o tarea</p>
+          </div>
+          <button onclick="openFocusSelectorModal()" id="btn-change-focus" class="px-3 py-2 rounded-2xl bg-cyan-50 hover:bg-cyan-100 text-cyan-700 font-display font-bold text-xs shrink-0 flex items-center gap-1 transition active:scale-95">
+            <span>Cambiar</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- SELECTOR DE FASE Y CICLO DE 3 POMODOROS -->
+        <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex flex-col items-center space-y-4">
+          <div class="w-full flex items-center justify-between gap-2">
+            <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-2xl flex-1">
+              <button onclick="setPhase('focus')" id="btn-phase-focus" class="py-1.5 px-2 rounded-xl text-[11px] font-bold bg-white text-cyan-700 shadow-xs transition">Enfoque</button>
+              <button onclick="setPhase('shortBreak')" id="btn-phase-shortBreak" class="py-1.5 px-2 rounded-xl text-[11px] font-bold text-slate-500 hover:text-slate-800 transition">Descanso 5'</button>
+              <button onclick="setPhase('longBreak')" id="btn-phase-longBreak" class="py-1.5 px-2 rounded-xl text-[11px] font-bold text-slate-500 hover:text-slate-800 transition">Largo 15'</button>
+            </div>
+          </div>
+
+          <!-- INDICADOR DE CICLO (CADA 3 POMODOROS -> DESCANSO LARGO DE 15 MIN) -->
+          <div class="flex items-center justify-between w-full px-1">
+            <span class="text-[11px] font-semibold text-slate-400">Ciclo descanso largo (cada 3):</span>
+            <div class="flex items-center gap-1.5" id="cycle-dots">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-200"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-200"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-200"></span>
+            </div>
+          </div>
+
+          <!-- RELOJ CIRCULAR TÁCTIL -->
+          <div onclick="toggleTimer()" role="button" tabindex="0" aria-label="Iniciar o pausar temporizador" class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center cursor-pointer select-none group">
+            <svg class="w-full h-full" viewBox="0 0 220 220">
+              <circle cx="110" cy="110" r="96" fill="none" stroke="#F1F5F9" stroke-width="12" />
+              <circle id="progress-circle" class="progress-ring__circle" cx="110" cy="110" r="96" fill="none" stroke="#0891B2" stroke-width="12" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="0" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+              <span id="phase-status-label" class="text-[11px] font-extrabold uppercase tracking-widest text-cyan-600 mb-1">Listo para enfocar</span>
+              <div id="clock-display" class="font-display font-extrabold text-5xl sm:text-6xl text-slate-900 tracking-tight tabular-nums">25:00</div>
+              <span id="clock-tap-hint" class="text-[11px] font-medium text-slate-400 mt-1.5 group-hover:text-slate-600 transition">Tocá el reloj para iniciar</span>
+            </div>
+          </div>
+
+          <!-- AJUSTE RÁPIDO Y PERSONALIZADO DE MINUTOS -->
+          <div class="flex items-center gap-2.5 bg-slate-50 px-3.5 py-1.5 rounded-2xl border border-slate-200/70">
+            <button onclick="adjustDuration(-5)" class="w-7 h-7 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-bold text-xs flex items-center justify-center active:scale-90">-5</button>
+            <button onclick="openCustomDurationModal()" title="Tocar para escribir cualquier cantidad de minutos" class="text-xs font-semibold text-slate-600 hover:text-cyan-700 flex items-center gap-1 px-1.5 py-0.5 rounded-lg hover:bg-white transition">
+              <span>Duración: <strong id="configured-minutes-label" class="text-slate-900 underline decoration-dotted">25 min</strong></span>
+              <i data-lucide="sliders-horizontal" class="w-3 h-3 text-slate-400"></i>
+            </button>
+            <button onclick="adjustDuration(5)" class="w-7 h-7 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-bold text-xs flex items-center justify-center active:scale-90">+5</button>
+          </div>
+
+          <!-- CONTROLES PRINCIPALES -->
+          <div class="w-full grid grid-cols-12 gap-2 pt-1">
+            <button onclick="resetTimer()" title="Reiniciar reloj" class="col-span-3 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center transition active:scale-95">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+            <button onclick="toggleTimer()" id="btn-timer-toggle" class="col-span-6 py-3.5 rounded-2xl bg-cyan-600 hover:bg-cyan-700 text-white font-display font-bold text-sm shadow-md shadow-cyan-200 flex items-center justify-center gap-2 transition active:scale-95">
+              <i id="icon-timer-toggle" data-lucide="play" class="w-4 h-4"></i>
+              <span id="text-timer-toggle">Iniciar</span>
+            </button>
+            <button onclick="completeNowManual()" title="Marcar bloque completado ahora" class="col-span-3 py-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Listo</span>
+            </button>
+          </div>
+
+          <!-- PRUEBA Y PERSONALIZACIÓN DE SONIDOS -->
+          <div class="w-full space-y-2 pt-1">
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="playOceanWaveSound()" class="py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-600 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition active:scale-95">
+                <i data-lucide="waves" class="w-3.5 h-3.5 text-teal-600"></i>
+                <span>Probar ola de mar</span>
+              </button>
+              <button onclick="playBellSound()" class="py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-600 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition active:scale-95">
+                <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-cyan-600"></i>
+                <span>Probar 3 campanazos</span>
+              </button>
+            </div>
+            <button onclick="openSoundSettingsModal()" class="w-full py-1.5 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/70 text-slate-500 hover:text-slate-800 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5 text-slate-400"></i>
+              <span id="sound-config-summary">Fin enfoque: Ola de mar · Fin descanso: 3 campanazos</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- RESUMEN RÁPIDO DEL DÍA -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm">
+            <span class="text-[11px] font-semibold text-slate-400">Estudio hoy</span>
+            <p id="today-study-summary" class="font-display font-extrabold text-lg text-cyan-700 mt-0.5">0h 00m</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm">
+            <span class="text-[11px] font-semibold text-slate-400">Trabajo hoy</span>
+            <p id="today-work-summary" class="font-display font-extrabold text-lg text-orange-600 mt-0.5">0h 00m</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 2: ORGANIZADOR (MATERIAS/CURSOS O ÁREAS/TAREAS) -->
+      <section id="view-items" class="hidden space-y-5 animate-fade-in">
+        <div id="items-container" class="space-y-5"></div>
+      </section>
+
+      <!-- VISTA 3: ESTADÍSTICAS (DÍA, SEMANA, MES, AÑO) -->
+      <section id="view-stats" class="hidden space-y-4 animate-fade-in">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-900">Reporte de Horas</h2>
+            <p class="text-xs text-slate-400">Seguimiento por período y actividad</p>
+          </div>
+          <button onclick="openManualLogModal()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Registrar
+          </button>
+        </div>
+
+        <!-- FILTRO DE PERÍODO -->
+        <div class="grid grid-cols-5 gap-1 bg-white p-1.5 rounded-2xl border border-slate-200/70 shadow-xs">
+          <button onclick="setStatsPeriod('day')" id="period-btn-day" class="py-2 rounded-xl text-[11px] font-bold bg-slate-900 text-white transition">Hoy</button>
+          <button onclick="setStatsPeriod('week')" id="period-btn-week" class="py-2 rounded-xl text-[11px] font-bold text-slate-500 hover:text-slate-800 transition">Semana</button>
+          <button onclick="setStatsPeriod('month')" id="period-btn-month" class="py-2 rounded-xl text-[11px] font-bold text-slate-500 hover:text-slate-800 transition">Mes</button>
+          <button onclick="setStatsPeriod('year')" id="period-btn-year" class="py-2 rounded-xl text-[11px] font-bold text-slate-500 hover:text-slate-800 transition">Año</button>
+          <button onclick="setStatsPeriod('all')" id="period-btn-all" class="py-2 rounded-xl text-[11px] font-bold text-slate-500 hover:text-slate-800 transition">Todo</button>
+        </div>
+
+        <!-- TARJETAS TOTALES DEL PERÍODO -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white rounded-3xl p-4 border border-cyan-100 shadow-sm">
+            <div class="flex items-center gap-1.5 text-cyan-700 text-xs font-bold">
+              <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+              <span>Estudio</span>
+            </div>
+            <p id="stat-study-total" class="font-display font-extrabold text-2xl text-slate-900 mt-1.5">0h 00m</p>
+            <p id="stat-study-sessions" class="text-[11px] text-slate-400 mt-0.5">0 bloques</p>
+          </div>
+          <div class="bg-white rounded-3xl p-4 border border-orange-100 shadow-sm">
+            <div class="flex items-center gap-1.5 text-orange-600 text-xs font-bold">
+              <i data-lucide="briefcase" class="w-4 h-4"></i>
+              <span>Trabajo</span>
+            </div>
+            <p id="stat-work-total" class="font-display font-extrabold text-2xl text-slate-900 mt-1.5">0h 00m</p>
+            <p id="stat-work-sessions" class="text-[11px] text-slate-400 mt-0.5">0 bloques</p>
+          </div>
+        </div>
+
+        <!-- DESGLOSE POR MATERIA / CURSO / PROYECTO -->
+        <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm space-y-3">
+          <h3 class="font-display font-bold text-sm text-slate-800">Desglose detallado</h3>
+          <div id="stats-breakdown-list" class="space-y-3"></div>
+        </div>
+
+        <!-- COPIA DE SEGURIDAD Y MIGRACIÓN DE DATOS -->
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-display font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                <span>Copia de seguridad y migración</span>
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                Guardá tus carreras, horas y logros en un archivo para recuperarlos si cambiás de celular o al pasar a la versión con cuenta.
+              </p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="exportBackupData()" class="py-2.5 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-display font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Guardar respaldo</span>
+            </button>
+            <button onclick="triggerRestoreBackup()" class="py-2.5 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Restaurar respaldo</span>
+            </button>
+          </div>
+          <input type="file" id="backup-file-input" accept=".json,application/json" onchange="handleRestoreBackupFile(event)" class="hidden" />
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ================= BARRA DE NAVEGACIÓN INFERIOR ================= -->
+    <nav class="bg-white/95 backdrop-blur-md border-t border-slate-200/70 px-4 py-2 grid grid-cols-3 gap-2 sticky bottom-0 z-30">
+      <button onclick="switchTab('timer')" id="nav-tab-timer" class="py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-cyan-600 bg-cyan-50/80 font-bold transition">
+        <i data-lucide="timer" class="w-5 h-5"></i>
+        <span class="text-[11px]">Reloj</span>
+      </button>
+      <button onclick="switchTab('items')" id="nav-tab-items" class="py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-700 font-semibold transition">
+        <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+        <span id="nav-items-label" class="text-[11px]">Materias y Cursos</span>
+      </button>
+      <button onclick="switchTab('stats')" id="nav-tab-stats" class="py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-700 font-semibold transition">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span class="text-[11px]">Estadísticas</span>
+      </button>
+    </nav>
+
+    <!-- ================= MODAL: SELECCIONAR FOCO ACTIVO ================= -->
+    <div id="modal-focus-selector" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 max-h-[82vh] flex flex-col shadow-2xl animate-fade-in">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 id="focus-selector-title" class="font-display font-bold text-base text-slate-900">Elegí qué vas a estudiar</h3>
+          <button onclick="closeModal('modal-focus-selector')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div id="focus-selector-list" class="overflow-y-auto py-3 space-y-3 flex-1"></div>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: AGREGAR MATERIA / CURSO / ÁREA / TAREA ================= -->
+    <div id="modal-add-item" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl animate-fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="add-modal-title" class="font-display font-bold text-base text-slate-900">Agregar nuevo</h3>
+          <button onclick="closeModal('modal-add-item')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <form onsubmit="handleAddFormSubmit(event)" class="space-y-3">
+          <input type="hidden" id="add-form-type" />
+          <input type="hidden" id="add-form-parent-id" />
+
+          <div id="course-segment-wrapper" class="hidden space-y-1.5">
+            <label class="text-xs font-bold text-slate-600">Categoría o plataforma del curso</label>
+            <select id="add-form-segment" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-slate-50">
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label id="add-form-label" class="text-xs font-bold text-slate-600">Nombre</label>
+            <input type="text" id="add-form-input" required placeholder="Escribí acá..." class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-cyan-500" />
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-display font-bold text-sm shadow-sm">
+            Guardar
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: RENOMBRAR ELEMENTO ================= -->
+    <div id="modal-rename-item" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl animate-fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="rename-modal-title" class="font-display font-bold text-base text-slate-900">Editar nombre</h3>
+          <button onclick="closeModal('modal-rename-item')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <form onsubmit="handleRenameFormSubmit(event)" class="space-y-3">
+          <input type="hidden" id="rename-form-type" />
+          <input type="hidden" id="rename-form-id" />
+          <div class="space-y-1.5">
+            <label id="rename-form-label" class="text-xs font-bold text-slate-600">Nuevo nombre</label>
+            <input type="text" id="rename-form-input" required class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-cyan-500" />
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-display font-bold text-sm shadow-sm">
+            Guardar cambio
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: CONFIRMAR ELIMINACIÓN DE CARRERA ================= -->
+    <div id="modal-delete-program" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl animate-fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-base text-slate-900">¿Eliminar carrera?</h3>
+          <button onclick="closeModal('modal-delete-program')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p id="delete-program-desc" class="text-xs text-slate-600 leading-relaxed">
+          Se eliminará esta carrera junto con sus materias y tareas pendientes. Tus horas ya registradas en Estadísticas se conservarán.
+        </p>
+        <input type="hidden" id="delete-program-id" />
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="closeModal('modal-delete-program')" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-bold text-xs sm:text-sm transition">
+            Cancelar
+          </button>
+          <button onclick="confirmDeleteProgram()" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-display font-bold text-xs sm:text-sm shadow-sm transition">
+            Sí, eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: REGISTRAR HORAS MANUALMENTE ================= -->
+    <div id="modal-manual-log" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl animate-fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-base text-slate-900">Registrar sesión manual</h3>
+          <button onclick="closeModal('modal-manual-log')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <form onsubmit="handleManualLogSubmit(event)" class="space-y-3">
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold text-slate-600">Categoría</label>
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button type="button" id="manual-mode-study" onclick="setManualLogMode('study')" class="py-2 rounded-lg text-xs font-bold bg-cyan-600 text-white shadow-xs transition">Estudio</button>
+              <button type="button" id="manual-mode-work" onclick="setManualLogMode('work')" class="py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">Trabajo</button>
+            </div>
+            <input type="hidden" id="manual-mode-input" value="study" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="manual-target-select" class="text-xs font-bold text-slate-600">Materia, curso, área o tarea</label>
+            <select id="manual-target-select" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium bg-slate-50 text-slate-800 focus:outline-none focus:border-cyan-500"></select>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1.5">
+              <label for="manual-minutes" class="text-xs font-bold text-slate-600">Minutos realizados</label>
+              <input type="number" id="manual-minutes" min="1" max="600" value="25" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div class="space-y-1.5">
+              <label for="manual-date" class="text-xs font-bold text-slate-600">Fecha</label>
+              <input type="date" id="manual-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-display font-bold text-sm">
+            Sumar a Estadísticas
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: PERSONALIZAR DURACIÓN DE FASE ================= -->
+    <div id="modal-custom-duration" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl animate-fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="custom-duration-title" class="font-display font-bold text-base text-slate-900">Personalizar duración</h3>
+          <button onclick="closeModal('modal-custom-duration')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <form onsubmit="handleCustomDurationSubmit(event)" class="space-y-3">
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold text-slate-600">Minutos (predeterminado: 25' enfoque · 5' descanso · 15' largo)</label>
+            <input type="number" id="custom-duration-input" min="1" max="180" required class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-base font-bold text-slate-900 focus:outline-none focus:border-cyan-500" />
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="document.getElementById('custom-duration-input').value = 15" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">15 min</button>
+            <button type="button" onclick="document.getElementById('custom-duration-input').value = 25" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">25 min</button>
+            <button type="button" onclick="document.getElementById('custom-duration-input').value = 45" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">45 min</button>
+            <button type="button" onclick="document.getElementById('custom-duration-input').value = 50" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">50 min</button>
+            <button type="button" onclick="document.getElementById('custom-duration-input').value = 60" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">60 min</button>
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-display font-bold text-sm shadow-sm">
+            Aplicar duración
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: CONFIGURACIÓN DE SONIDOS ================= -->
+    <div id="modal-sound-settings" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl animate-fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-base text-slate-900">Personalizar sonidos</h3>
+          <button onclick="closeModal('modal-sound-settings')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <div class="space-y-1.5">
+            <label for="select-focus-end-sound" class="text-xs font-bold text-slate-600">Al terminar bloque de Enfoque (inicia descanso)</label>
+            <select id="select-focus-end-sound" onchange="updateSoundChoice('focusEnd', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium bg-slate-50">
+              <option value="ocean">Ola de mar suave (predeterminado)</option>
+              <option value="bell">3 campanazos suaves</option>
+              <option value="custom">Mi audio cargado desde el dispositivo</option>
+              <option value="none">Silencio (sin sonido)</option>
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="select-break-end-sound" class="text-xs font-bold text-slate-600">Al terminar el Descanso (volver a enfocar)</label>
+            <select id="select-break-end-sound" onchange="updateSoundChoice('breakEnd', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium bg-slate-50">
+              <option value="bell">3 campanazos suaves (predeterminado)</option>
+              <option value="ocean">Ola de mar suave</option>
+              <option value="custom">Mi audio cargado desde el dispositivo</option>
+              <option value="none">Silencio (sin sonido)</option>
+            </select>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-800">Cargar sonido propio (MP3, WAV, OGG)</p>
+                <p id="custom-sound-filename" class="text-[11px] text-slate-500 truncate">Ningún archivo cargado aún</p>
+              </div>
+              <button type="button" onclick="document.getElementById('custom-sound-file-input').click()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition">
+                Elegir audio
+              </button>
+            </div>
+            <input type="file" id="custom-sound-file-input" accept="audio/*" onchange="handleCustomSoundUpload(event)" class="hidden" />
+            <div id="custom-sound-preview-row" class="hidden flex items-center justify-between pt-1">
+              <button type="button" onclick="playCustomUserSound()" class="text-xs font-bold text-cyan-700 hover:underline flex items-center gap-1">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i> Escuchar mi audio
+              </button>
+              <button type="button" onclick="clearCustomUserSound()" class="text-[11px] text-rose-600 hover:underline">Quitar</button>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="closeModal('modal-sound-settings')" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-display font-bold text-sm shadow-sm">
+          Listo
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: REGISTRAR TIEMPO PARCIAL AL TERMINAR ANTES ================= -->
+    <div id="modal-partial-complete" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl animate-fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-base text-slate-900">¿Terminaste la tarea antes?</h3>
+          <button onclick="closeModal('modal-partial-complete')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p id="partial-complete-desc" class="text-xs text-slate-600 leading-relaxed">
+          Llevás transcurridos <strong>18 minutos</strong> en este bloque. Elegí cuánto querés sumar a tu historial de horas:
+        </p>
+        <div class="space-y-2">
+          <button onclick="confirmPartialComplete('elapsed')" id="btn-save-elapsed-mins" class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-xs sm:text-sm flex items-center justify-between shadow-sm transition active:scale-[0.99]">
+            <span>Guardar tiempo real enfocado</span>
+            <span id="partial-elapsed-badge" class="bg-white/20 px-2.5 py-0.5 rounded-lg text-xs">18 min</span>
+          </button>
+          <button onclick="confirmPartialComplete('full')" id="btn-save-full-mins" class="w-full py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-xs sm:text-sm flex items-center justify-between transition active:scale-[0.99]">
+            <span>Guardar bloque completo</span>
+            <span id="partial-full-badge" class="bg-white px-2.5 py-0.5 rounded-lg text-xs text-slate-600">25 min</span>
+          </button>
+          <button onclick="closeModal('modal-partial-complete')" class="w-full py-2.5 px-4 rounded-2xl text-slate-500 hover:text-slate-800 font-semibold text-xs transition">
+            Cancelar y seguir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: CELEBRACIÓN DE META CUMPLIDA ================= -->
+    <div id="modal-goal-achieved" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+      <div id="achieved-goal-card" class="bg-white w-full max-w-sm rounded-3xl p-5 sm:p-6 text-center shadow-2xl animate-fade-in space-y-4 border border-amber-100 my-auto">
+        <div class="flex items-center justify-between">
+          <span id="achieved-goal-eyebrow" class="text-[11px] font-extrabold uppercase tracking-widest text-amber-600">¡Meta Cumplida!</span>
+          <button onclick="closeModal('modal-goal-achieved')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div id="achieved-goal-icon-box" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-amber-200">
+          <i id="achieved-goal-icon" data-lucide="trophy" class="w-8 h-8"></i>
+        </div>
+
+        <div class="space-y-1">
+          <h3 id="achieved-goal-title" class="font-display font-extrabold text-lg text-slate-900 leading-snug">Materia aprobada</h3>
+          <p id="achieved-goal-category" class="text-xs font-medium text-slate-400">Licenciatura</p>
+        </div>
+
+        <!-- FICHA DE MÉTRICAS REALES DEL LOGRO -->
+        <div class="grid grid-cols-3 gap-2 bg-slate-50/90 border border-slate-200/70 rounded-2xl p-3">
+          <div class="text-center">
+            <p id="achieved-stat-hours" class="font-display font-extrabold text-sm sm:text-base text-slate-900">0h 00m</p>
+            <p class="text-[10px] font-semibold text-slate-500 mt-0.5">Tiempo total</p>
+          </div>
+          <div class="text-center border-x border-slate-200/80 px-1">
+            <p id="achieved-stat-breaks" class="font-display font-extrabold text-sm sm:text-base text-slate-900">0</p>
+            <p class="text-[10px] font-semibold text-slate-500 mt-0.5">Descansos</p>
+          </div>
+          <div class="text-center">
+            <p id="achieved-stat-days" class="font-display font-extrabold text-sm sm:text-base text-slate-900">0 días</p>
+            <p class="text-[10px] font-semibold text-slate-500 mt-0.5">Días en el año</p>
+          </div>
+        </div>
+
+        <div id="achieved-goal-quote-box" class="bg-amber-50/80 border border-amber-200/70 rounded-2xl p-3.5">
+          <p id="achieved-goal-quote" class="text-xs sm:text-sm font-semibold text-amber-950 leading-relaxed italic">
+            "Cada hora de enfoque construyó este resultado. ¡Qué orgullo ver lo lejos que llegás!"
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="shareCurrentGoalCard()" class="py-3 px-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-display font-bold text-xs sm:text-sm shadow-md shadow-amber-200/70 flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+            <span>Compartir logro</span>
+          </button>
+          <button onclick="closeModal('modal-goal-achieved')" class="py-3 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-display font-bold text-xs sm:text-sm shadow-md transition active:scale-[0.98]">
+            Listo
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TOAST DE NOTIFICACIÓN (SIN ALERT) ================= -->
+    <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 transition-all">
+      <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toast-message">Sesión registrada</span>
+    </div>
+
+  </div>
+
+  <!-- ================= LÓGICA DE LA APLICACIÓN ================= -->
+  <script>
+    const STORAGE_KEY = 'focusflow_pomodoro_v3';
+    const POMODOROS_PER_LONG_BREAK = 3;
+
+    const MOTIVATIONAL_QUOTES = [
+      "¡Lo lograste! Todo tu esfuerzo, disciplina y horas de concentración dieron su fruto. ¡A celebrar este paso gigante!",
+      "¡Qué orgullo! Cerrar una etapa así demuestra de lo que sos capaz cuando te enfocás. ¡Seguí brillando!",
+      "¡Meta cumplida con creces! Cada bloque de 25 minutos valió la pena. Disfrutá la satisfacción del deber cumplido.",
+      "¡Imparable! Transformaste el esfuerzo diario en un logro concreto. ¡Te merecés todos los aplausos!",
+      "¡Felicitaciones! Una meta menos en la lista y mucha más confianza en vos misma para lo que viene."
+    ];
+
+    const DEGREE_GRADUATION_QUOTES = [
+      "¡Cierre de ciclo histórico! Hoy coronás años de esfuerzo silencioso, madrugadas, finales rendidos y perseverancia inquebrantable. Este título lleva tu nombre y toda tu valentía. ¡Felicitaciones por este logro inmenso!",
+      "¡Lo soñaste, lo trabajaste bloque a bloque y hoy es realidad! Terminar una carrera entera demuestra una fuerza interior extraordinaria. Se cierra una etapa inolvidable y empieza un nuevo capítulo lleno de orgullo.",
+      "¡Misión cumplida de principio a fin! Cada materia aprobada fue un escalón hacia este momento. Mirá hacia atrás con gratitud y hacia adelante con la certeza de que podés conquistar cualquier meta que te propongas."
+    ];
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    let state = {
+      mode: 'study',
+      activeTab: 'timer',
+      bgTheme: 'lavender',
+      durations: {
+        study: { focus: 25, shortBreak: 5, longBreak: 15 },
+        work: { focus: 25, shortBreak: 5, longBreak: 15 }
+      },
+      cycleProgress: {
+        study: 0,
+        work: 0
+      },
+      savedTimers: {},
+      archivedGoals: [],
+      studyData: {
+        programs: [
+          {
+            id: 'prog-1',
+            name: 'Mi Carrera / Formación',
+            paused: false
+          }
+        ],
+        subjects: [],
+        courseCategories: [
+          { id: 'cat-general', name: 'Cursos y Talleres' }
+        ],
+        courses: []
+      },
+      workData: {
+        areas: [
+          {
+            id: 'area-1',
+            name: 'Mi Proyecto / Área',
+            tasks: []
+          }
+        ]
+      },
+      activeSelection: {
+        study: { categoryType: 'degree', parentId: null, taskId: null },
+        work: { parentId: 'area-1', taskId: null }
+      },
+      soundSettings: {
+        focusEnd: 'ocean',
+        breakEnd: 'bell',
+        customName: '',
+        customDataUrl: ''
+      },
+      logs: [],
+      statsPeriod: 'day'
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          if (!state.savedTimers) state.savedTimers = {};
+          if (!state.archivedGoals) state.archivedGoals = [];
+          if (!state.bgTheme) state.bgTheme = 'lavender';
+          if (!state.soundSettings) {
+            state.soundSettings = { focusEnd: 'ocean', breakEnd: 'bell', customName: '', customDataUrl: '' };
+          }
+          if (!Array.isArray(state.studyData.programs)) {
+            state.studyData.programs = [];
+          }
+          if (!state.studyData.courseCategories || state.studyData.courseCategories.length === 0) {
+            state.studyData.courseCategories = [{ id: 'cat-general', name: 'Cursos y Talleres' }];
+          }
+          state.studyData.subjects = (state.studyData.subjects || []).map(s => ({
+            ...s,
+            programId: s.programId || (state.studyData.programs[0] ? state.studyData.programs[0].id : null)
+          }));
+          if (state.durations?.study && typeof state.durations.study.longBreak === 'undefined') {
+            state.durations.study.longBreak = 15;
+          }
+          if (state.durations?.work && typeof state.durations.work.longBreak === 'undefined') {
+            state.durations.work.longBreak = 15;
+          }
+        }
+      } catch (e) {
+        console.warn('No se pudo cargar el estado local:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('No se pudo guardar el estado local:', e);
+      }
+    }
+
+    // ================= COPIA DE SEGURIDAD Y MIGRACIÓN =================
+    function exportBackupData() {
+      try {
+        const payload = {
+          app: 'FocusFlow',
+          version: '1.0',
+          exportedAt: new Date().toISOString(),
+          data: state
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `respaldo-focusflow-${getTodayISO()}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Copia de seguridad descargada ✓');
+      } catch (e) {
+        showToast('No se pudo generar el archivo de respaldo');
+      }
+    }
+
+    function triggerRestoreBackup() {
+      const input = document.getElementById('backup-file-input');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    function handleRestoreBackupFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const restored = parsed && parsed.data ? parsed.data : parsed;
+          if (!restored || typeof restored !== 'object' || !restored.studyData) {
+            showToast('El archivo seleccionado no es un respaldo válido de FocusFlow');
+            return;
+          }
+
+          if (timerState.isRunning) {
+            clearInterval(timerState.intervalId);
+            timerState.isRunning = false;
+          }
+
+          state = { ...state, ...restored };
+          saveState();
+          applyBgTheme();
+          updateSoundSummaryLabel();
+          switchMode(state.mode || 'study');
+          updateDashboardSummaries();
+          renderStatsView();
+          showToast('¡Datos restaurados con éxito!');
+        } catch (err) {
+          showToast('Error al leer el archivo de respaldo');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ================= TEMAS DE FONDO SEGÚN ÁNIMO =================
+    const BG_THEMES = {
+      lavender: { bodyBg: '#F3EFFF', shellBg: '#F3EFFF', headerBg: 'rgba(255,255,255,0.82)', isDark: false },
+      mint:     { bodyBg: '#ECFDF5', shellBg: '#ECFDF5', headerBg: 'rgba(255,255,255,0.82)', isDark: false },
+      peach:    { bodyBg: '#FFF7ED', shellBg: '#FFF7ED', headerBg: 'rgba(255,255,255,0.82)', isDark: false },
+      sky:      { bodyBg: '#F0F9FF', shellBg: '#F0F9FF', headerBg: 'rgba(255,255,255,0.82)', isDark: false },
+      cream:    { bodyBg: '#FEFCE8', shellBg: '#FEFCE8', headerBg: 'rgba(255,255,255,0.82)', isDark: false },
+      night:    { bodyBg: '#0F172A', shellBg: '#1E293B', headerBg: 'rgba(15,23,42,0.9)',   isDark: true }
+    };
+
+    function setBgTheme(themeKey) {
+      if (!BG_THEMES[themeKey]) return;
+      state.bgTheme = themeKey;
+      saveState();
+      applyBgTheme();
+    }
+
+    function applyBgTheme() {
+      const theme = BG_THEMES[state.bgTheme] || BG_THEMES.lavender;
+      document.body.style.backgroundColor = theme.bodyBg;
+      const shell = document.getElementById('app-shell');
+      const header = document.getElementById('app-header');
+      const title = document.getElementById('app-title');
+      const subtitle = document.getElementById('app-subtitle');
+
+      if (shell) shell.style.backgroundColor = theme.shellBg;
+      if (header) header.style.backgroundColor = theme.headerBg;
+      if (title) title.style.color = theme.isDark ? '#F8FAFC' : '#0F172A';
+      if (subtitle) subtitle.style.color = theme.isDark ? '#94A3B8' : '#64748B';
+
+      Object.keys(BG_THEMES).forEach(k => {
+        const btn = document.getElementById(`bg-btn-${k}`);
+        if (btn) {
+          btn.style.borderColor = (k === state.bgTheme) ? '#0891B2' : 'transparent';
+        }
+      });
+    }
+
+    // ================= SONIDOS SUAVES (WEB AUDIO API) =================
+    let sharedAudioCtx = null;
+    function getAudioContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume();
+      }
+      return sharedAudioCtx;
+    }
+
+    function playBellSound() {
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const strikeSpacing = 1.35;
+        const bellPartials = [
+          { freq: 392.00, gain: 0.22, decay: 2.6 },
+          { freq: 587.33, gain: 0.11, decay: 2.0 },
+          { freq: 783.99, gain: 0.06, decay: 1.5 },
+          { freq: 1174.66, gain: 0.025, decay: 1.0 }
+        ];
+
+        for (let strike = 0; strike < 3; strike++) {
+          const strikeStart = now + strike * strikeSpacing;
+
+          bellPartials.forEach(p => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(p.freq, strikeStart);
+
+            gain.gain.setValueAtTime(0.0001, strikeStart);
+            gain.gain.linearRampToValueAtTime(p.gain, strikeStart + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, strikeStart + p.decay);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(strikeStart);
+            osc.stop(strikeStart + p.decay + 0.05);
+          });
+        }
+      } catch (e) {
+        console.warn('Audio no disponible:', e);
+      }
+    }
+
+    function playCustomUserSound() {
+      try {
+        if (!state.soundSettings || !state.soundSettings.customDataUrl) {
+          playBellSound();
+          return;
+        }
+        const audio = new Audio(state.soundSettings.customDataUrl);
+        audio.volume = 0.85;
+        audio.play().catch(() => {});
+      } catch (e) {
+        console.warn('No se pudo reproducir el audio personalizado:', e);
+      }
+    }
+
+    function triggerConfiguredSound(eventType) {
+      const choice = (state.soundSettings && state.soundSettings[eventType]) || (eventType === 'focusEnd' ? 'ocean' : 'bell');
+      if (choice === 'none') return;
+      if (choice === 'ocean') playOceanWaveSound();
+      else if (choice === 'bell') playBellSound();
+      else if (choice === 'custom') playCustomUserSound();
+    }
+
+    function updateSoundSummaryLabel() {
+      const labels = {
+        ocean: 'Ola de mar',
+        bell: '3 campanazos',
+        custom: state.soundSettings?.customName ? `Audio: ${state.soundSettings.customName}` : 'Audio propio',
+        none: 'Silencio'
+      };
+      const fEnd = labels[state.soundSettings?.focusEnd || 'ocean'] || 'Ola de mar';
+      const bEnd = labels[state.soundSettings?.breakEnd || 'bell'] || '3 campanazos';
+      const summaryEl = document.getElementById('sound-config-summary');
+      if (summaryEl) {
+        summaryEl.textContent = `Fin enfoque: ${fEnd} · Fin descanso: ${bEnd}`;
+      }
+    }
+
+    function openSoundSettingsModal() {
+      document.getElementById('select-focus-end-sound').value = state.soundSettings?.focusEnd || 'ocean';
+      document.getElementById('select-break-end-sound').value = state.soundSettings?.breakEnd || 'bell';
+      const hasCustom = !!(state.soundSettings && state.soundSettings.customDataUrl);
+      document.getElementById('custom-sound-filename').textContent = hasCustom
+        ? state.soundSettings.customName
+        : 'Ningún archivo cargado aún';
+      document.getElementById('custom-sound-preview-row').classList.toggle('hidden', !hasCustom);
+      document.getElementById('modal-sound-settings').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updateSoundChoice(eventType, value) {
+      if (value === 'custom' && (!state.soundSettings || !state.soundSettings.customDataUrl)) {
+        showToast('Primero elegí un archivo de audio desde tu dispositivo');
+        document.getElementById('custom-sound-file-input').click();
+        return;
+      }
+      state.soundSettings[eventType] = value;
+      saveState();
+      updateSoundSummaryLabel();
+      if (value === 'ocean') playOceanWaveSound();
+      else if (value === 'bell') playBellSound();
+      else if (value === 'custom') playCustomUserSound();
+    }
+
+    function handleCustomSoundUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (file.size > 2.5 * 1024 * 1024) {
+        showToast('Elegí un audio corto menor a 2,5 MB para guardarlo en la app');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        state.soundSettings.customDataUrl = e.target.result;
+        state.soundSettings.customName = file.name;
+        saveState();
+        updateSoundSummaryLabel();
+        document.getElementById('custom-sound-filename').textContent = file.name;
+        document.getElementById('custom-sound-preview-row').classList.remove('hidden');
+        showToast('Audio guardado correctamente ✓');
+        playCustomUserSound();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearCustomUserSound() {
+      state.soundSettings.customDataUrl = '';
+      state.soundSettings.customName = '';
+      if (state.soundSettings.focusEnd === 'custom') state.soundSettings.focusEnd = 'ocean';
+      if (state.soundSettings.breakEnd === 'custom') state.soundSettings.breakEnd = 'bell';
+      saveState();
+      updateSoundSummaryLabel();
+      openSoundSettingsModal();
+      showToast('Audio personalizado quitado');
+    }
+
+    function playOceanWaveSound() {
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        const duration = 3.8;
+        const sampleRate = ctx.sampleRate;
+        const bufferSize = Math.floor(sampleRate * duration);
+        const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
+        const data = buffer.getChannelData(0);
+
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+          b6 = white * 0.115926;
+        }
+
+        const noiseSource = ctx.createBufferSource();
+        noiseSource.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        const now = ctx.currentTime;
+        filter.frequency.setValueAtTime(180, now);
+        filter.frequency.exponentialRampToValueAtTime(920, now + 1.5);
+        filter.frequency.exponentialRampToValueAtTime(210, now + duration);
+
+        const masterGain = ctx.createGain();
+        masterGain.gain.setValueAtTime(0.001, now);
+        masterGain.gain.linearRampToValueAtTime(0.45, now + 1.45);
+        masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noiseSource.connect(filter);
+        filter.connect(masterGain);
+        masterGain.connect(ctx.destination);
+
+        noiseSource.start(now);
+        noiseSource.stop(now + duration);
+      } catch (e) {
+        console.warn('Audio no disponible:', e);
+      }
+    }
+
+    // ================= ESTADO DEL TEMPORIZADOR Y CONGELAMIENTO =================
+    let timerState = {
+      phase: 'focus',
+      secondsLeft: 25 * 60,
+      totalSeconds: 25 * 60,
+      isRunning: false,
+      endTime: null,
+      intervalId: null
+    };
+
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 96;
+
+    function getCurrentFocusKey() {
+      const m = state.mode;
+      const sel = state.activeSelection[m];
+      if (!sel || !sel.parentId) return `${m}:none`;
+      if (m === 'study') {
+        return `study:${sel.categoryType}:${sel.parentId}:${sel.taskId || 'none'}`;
+      }
+      return `work:${sel.parentId}:${sel.taskId || 'none'}`;
+    }
+
+    function syncRunningTimerWithClock(triggerCompleteIfEnded = true) {
+      if (!timerState.isRunning || !timerState.endTime) return;
+      const remainingMs = timerState.endTime - Date.now();
+      const remainingSecs = Math.max(0, Math.ceil(remainingMs / 1000));
+      timerState.secondsLeft = remainingSecs;
+
+      if (remainingSecs <= 0 && triggerCompleteIfEnded) {
+        timerState.endTime = null;
+        handleTimerComplete();
+      } else {
+        updateTimerUI();
+      }
+    }
+
+    function startTimerInterval() {
+      if (timerState.intervalId) clearInterval(timerState.intervalId);
+      timerState.intervalId = setInterval(() => {
+        syncRunningTimerWithClock(true);
+      }, 500);
+    }
+
+    function freezeCurrentTimer() {
+      if (timerState.isRunning) {
+        syncRunningTimerWithClock(false);
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+        timerState.isRunning = false;
+        timerState.endTime = null;
+      }
+      const key = getCurrentFocusKey();
+      state.savedTimers[key] = {
+        phase: timerState.phase,
+        secondsLeft: timerState.secondsLeft,
+        totalSeconds: timerState.totalSeconds,
+        isRunning: false,
+        endTime: null
+      };
+      saveState();
+    }
+
+    function restoreOrInitTimerForCurrentFocus() {
+      if (timerState.intervalId) {
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+      }
+      timerState.isRunning = false;
+      timerState.endTime = null;
+
+      const key = getCurrentFocusKey();
+      const saved = state.savedTimers[key];
+      if (saved) {
+        if (saved.isRunning && saved.endTime) {
+          timerState.phase = saved.phase;
+          timerState.totalSeconds = saved.totalSeconds;
+          timerState.endTime = saved.endTime;
+          const remainingSecs = Math.max(0, Math.ceil((saved.endTime - Date.now()) / 1000));
+          timerState.secondsLeft = remainingSecs;
+          if (remainingSecs > 0) {
+            timerState.isRunning = true;
+            startTimerInterval();
+            updateTimerUI();
+            updateFocusBanner();
+            return;
+          } else {
+            timerState.endTime = null;
+            handleTimerComplete();
+            return;
+          }
+        } else if (saved.secondsLeft > 0) {
+          timerState.phase = saved.phase;
+          timerState.secondsLeft = saved.secondsLeft;
+          timerState.totalSeconds = saved.totalSeconds;
+          updateTimerUI();
+          updateFocusBanner();
+          return;
+        }
+      }
+
+      timerState.phase = 'focus';
+      const mins = state.durations[state.mode].focus;
+      timerState.totalSeconds = mins * 60;
+      timerState.secondsLeft = mins * 60;
+      updateTimerUI();
+      updateFocusBanner();
+    }
+
+    function getCurrentFocusDetails() {
+      if (state.mode === 'study') {
+        const sel = state.activeSelection.study;
+        if (!sel || !sel.parentId) {
+          return {
+            badge: 'Estudio',
+            parentTitle: 'Sin materia o curso seleccionado',
+            taskTitle: 'Tocá "Cambiar" o creá uno en Materias y Cursos'
+          };
+        }
+        if (sel.categoryType === 'course') {
+          const course = state.studyData.courses.find(c => c.id === sel.parentId) || state.studyData.courses[0];
+          if (!course) return { badge: 'Curso', parentTitle: 'Sin cursos cargados', taskTitle: 'Agregá tu primer curso' };
+          const task = course.tasks.find(t => t.id === sel.taskId);
+          const catObj = state.studyData.courseCategories.find(c => c.id === course.segment);
+          const segLabel = catObj ? catObj.name : 'Curso';
+          return {
+            badge: `Curso · ${segLabel}`,
+            parentTitle: course.name,
+            taskTitle: task ? task.title : 'Estudio general del curso'
+          };
+        } else {
+          const activeSubjects = state.studyData.subjects.filter(s => {
+            const prog = state.studyData.programs.find(p => p.id === s.programId);
+            return !prog || !prog.paused;
+          });
+          const subj = activeSubjects.find(s => s.id === sel.parentId) || activeSubjects[0];
+          if (!subj) {
+            return {
+              badge: 'Carrera',
+              parentTitle: 'Sin materias activas',
+              taskTitle: 'Agregá una materia en Materias y Cursos'
+            };
+          }
+          const task = subj.tasks.find(t => t.id === sel.taskId);
+          const progObj = state.studyData.programs.find(p => p.id === subj.programId);
+          return {
+            badge: progObj ? progObj.name : 'Carrera',
+            parentTitle: subj.name,
+            taskTitle: task ? task.title : 'Estudio general de la materia'
+          };
+        }
+      } else {
+        const sel = state.activeSelection.work;
+        const area = state.workData.areas.find(a => a.id === sel.parentId) || state.workData.areas[0];
+        if (!area) return { badge: 'Trabajo', parentTitle: 'Sin área seleccionada', taskTitle: 'Agregá una tarea' };
+        const task = area.tasks.find(t => t.id === sel.taskId);
+        return {
+          badge: 'Trabajo',
+          parentTitle: area.name,
+          taskTitle: task ? task.title : 'Bloque de trabajo general'
+        };
+      }
+    }
+
+    function updateFocusBanner() {
+      const info = getCurrentFocusDetails();
+      const isStudy = state.mode === 'study';
+      const key = getCurrentFocusKey();
+      const saved = state.savedTimers[key];
+
+      document.getElementById('focus-badge').textContent = info.badge;
+      document.getElementById('focus-badge').className = isStudy
+        ? 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-lg bg-cyan-50 text-cyan-700'
+        : 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-lg bg-orange-50 text-orange-700';
+
+      const frozenEl = document.getElementById('frozen-indicator');
+      if (saved && saved.secondsLeft < saved.totalSeconds && saved.secondsLeft > 0 && !timerState.isRunning) {
+        const minsLeft = Math.ceil(saved.secondsLeft / 60);
+        frozenEl.textContent = `Tiempo guardado (${minsLeft}' rest.)`;
+        frozenEl.classList.remove('hidden');
+      } else {
+        frozenEl.classList.add('hidden');
+      }
+
+      document.getElementById('focus-parent-title').textContent = info.parentTitle;
+      document.getElementById('focus-task-title').textContent = info.taskTitle;
+
+      const card = document.getElementById('focus-card');
+      const btnChange = document.getElementById('btn-change-focus');
+      if (isStudy) {
+        card.className = 'bg-white rounded-3xl p-4 border border-cyan-100 shadow-sm flex items-center justify-between gap-3';
+        btnChange.className = 'px-3 py-2 rounded-2xl bg-cyan-50 hover:bg-cyan-100 text-cyan-700 font-display font-bold text-xs shrink-0 flex items-center gap-1 transition active:scale-95';
+      } else {
+        card.className = 'bg-white rounded-3xl p-4 border border-orange-100 shadow-sm flex items-center justify-between gap-3';
+        btnChange.className = 'px-3 py-2 rounded-2xl bg-orange-50 hover:bg-orange-100 text-orange-700 font-display font-bold text-xs shrink-0 flex items-center gap-1 transition active:scale-95';
+      }
+    }
+
+    function updateCycleDots() {
+      const count = state.cycleProgress[state.mode] || 0;
+      const dotsContainer = document.getElementById('cycle-dots');
+      const activeColor = state.mode === 'study' ? 'bg-cyan-600' : 'bg-orange-500';
+      let html = '';
+      for (let i = 1; i <= POMODOROS_PER_LONG_BREAK; i++) {
+        const filled = i <= count;
+        html += `<span class="w-2.5 h-2.5 rounded-full transition-colors ${filled ? activeColor : 'bg-slate-200'}"></span>`;
+      }
+      dotsContainer.innerHTML = html;
+    }
+
+    function updateTimerUI() {
+      const mins = Math.floor(timerState.secondsLeft / 60);
+      const secs = timerState.secondsLeft % 60;
+      document.getElementById('clock-display').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      const configuredMins = state.durations[state.mode][timerState.phase];
+      document.getElementById('configured-minutes-label').textContent = `${configuredMins} min`;
+
+      const circle = document.getElementById('progress-circle');
+      const ratio = timerState.totalSeconds > 0 ? (timerState.secondsLeft / timerState.totalSeconds) : 0;
+      const offset = RING_CIRCUMFERENCE * (1 - ratio);
+      circle.style.strokeDashoffset = offset;
+
+      const isStudy = state.mode === 'study';
+      const statusLabel = document.getElementById('phase-status-label');
+      const toggleBtn = document.getElementById('btn-timer-toggle');
+
+      if (timerState.phase === 'focus') {
+        circle.style.stroke = isStudy ? '#0891B2' : '#EA580C';
+        statusLabel.textContent = timerState.isRunning ? 'Enfocando...' : 'Listo para enfocar';
+        statusLabel.className = `text-[11px] font-extrabold uppercase tracking-widest mb-1 ${isStudy ? 'text-cyan-600' : 'text-orange-600'}`;
+      } else if (timerState.phase === 'shortBreak') {
+        circle.style.stroke = '#0D9488';
+        statusLabel.textContent = timerState.isRunning ? 'Descanso corto (5 min)...' : 'Descanso corto';
+        statusLabel.className = 'text-[11px] font-extrabold uppercase tracking-widest mb-1 text-teal-600';
+      } else {
+        circle.style.stroke = '#6366F1';
+        statusLabel.textContent = timerState.isRunning ? 'Descanso largo (15 min)...' : 'Descanso largo';
+        statusLabel.className = 'text-[11px] font-extrabold uppercase tracking-widest mb-1 text-indigo-600';
+      }
+
+      ['focus', 'shortBreak', 'longBreak'].forEach(p => {
+        const btn = document.getElementById(`btn-phase-${p}`);
+        if (p === timerState.phase) {
+          btn.className = `py-1.5 px-2 rounded-xl text-[11px] font-bold bg-white shadow-xs transition ${
+            p === 'focus' ? (isStudy ? 'text-cyan-700' : 'text-orange-700') : (p === 'shortBreak' ? 'text-teal-700' : 'text-indigo-700')
+          }`;
+        } else {
+          btn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-bold text-slate-500 hover:text-slate-800 transition';
+        }
+      });
+
+      const iconEl = document.getElementById('icon-timer-toggle');
+      const textEl = document.getElementById('text-timer-toggle');
+      const tapHint = document.getElementById('clock-tap-hint');
+
+      if (timerState.isRunning) {
+        textEl.textContent = 'Pausar';
+        tapHint.textContent = 'Tocá el reloj para pausar';
+        iconEl.setAttribute('data-lucide', 'pause');
+        toggleBtn.className = 'col-span-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-display font-bold text-sm shadow-md flex items-center justify-center gap-2 transition active:scale-95';
+      } else {
+        textEl.textContent = timerState.secondsLeft < timerState.totalSeconds ? 'Reanudar' : 'Iniciar';
+        tapHint.textContent = 'Tocá el reloj para iniciar';
+        iconEl.setAttribute('data-lucide', 'play');
+        toggleBtn.className = isStudy
+          ? 'col-span-6 py-3.5 rounded-2xl bg-cyan-600 hover:bg-cyan-700 text-white font-display font-bold text-sm shadow-md shadow-cyan-200 flex items-center justify-center gap-2 transition active:scale-95'
+          : 'col-span-6 py-3.5 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-display font-bold text-sm shadow-md shadow-orange-200 flex items-center justify-center gap-2 transition active:scale-95';
+      }
+
+      updateCycleDots();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setPhase(phase) {
+      if (timerState.isRunning) {
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+        timerState.isRunning = false;
+        timerState.endTime = null;
+      }
+      timerState.phase = phase;
+      const mins = state.durations[state.mode][phase];
+      timerState.totalSeconds = mins * 60;
+      timerState.secondsLeft = mins * 60;
+      freezeCurrentTimer();
+      updateTimerUI();
+      updateFocusBanner();
+    }
+
+    function adjustDuration(delta) {
+      if (timerState.isRunning) return;
+      const current = state.durations[state.mode][timerState.phase];
+      const next = Math.max(1, Math.min(180, current + delta));
+      state.durations[state.mode][timerState.phase] = next;
+      timerState.totalSeconds = next * 60;
+      timerState.secondsLeft = next * 60;
+      freezeCurrentTimer();
+      updateTimerUI();
+      updateFocusBanner();
+    }
+
+    function openCustomDurationModal() {
+      if (timerState.isRunning) {
+        showToast('Pausá el reloj antes de cambiar los minutos');
+        return;
+      }
+      const phaseNames = {
+        focus: 'Enfoque',
+        shortBreak: 'Descanso corto',
+        longBreak: 'Descanso largo'
+      };
+      document.getElementById('custom-duration-title').textContent = `Minutos de ${phaseNames[timerState.phase]}`;
+      document.getElementById('custom-duration-input').value = state.durations[state.mode][timerState.phase];
+      document.getElementById('modal-custom-duration').classList.remove('hidden');
+      setTimeout(() => document.getElementById('custom-duration-input').focus(), 80);
+    }
+
+    function handleCustomDurationSubmit(e) {
+      e.preventDefault();
+      const val = parseInt(document.getElementById('custom-duration-input').value, 10);
+      if (!val || val < 1 || val > 180) return;
+
+      state.durations[state.mode][timerState.phase] = val;
+      timerState.totalSeconds = val * 60;
+      timerState.secondsLeft = val * 60;
+      freezeCurrentTimer();
+      updateTimerUI();
+      updateFocusBanner();
+      closeModal('modal-custom-duration');
+      showToast(`Duración ajustada a ${val} min`);
+    }
+
+    function toggleTimer() {
+      getAudioContext();
+      if (timerState.isRunning) {
+        freezeCurrentTimer();
+        updateTimerUI();
+        updateFocusBanner();
+      } else {
+        if (timerState.secondsLeft <= 0) {
+          const mins = state.durations[state.mode][timerState.phase];
+          timerState.totalSeconds = mins * 60;
+          timerState.secondsLeft = mins * 60;
+        }
+        timerState.isRunning = true;
+        timerState.endTime = Date.now() + (timerState.secondsLeft * 1000);
+
+        const key = getCurrentFocusKey();
+        state.savedTimers[key] = {
+          phase: timerState.phase,
+          secondsLeft: timerState.secondsLeft,
+          totalSeconds: timerState.totalSeconds,
+          isRunning: true,
+          endTime: timerState.endTime
+        };
+        saveState();
+
+        updateTimerUI();
+        updateFocusBanner();
+        startTimerInterval();
+      }
+    }
+
+    function resetTimer() {
+      if (timerState.isRunning) {
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+        timerState.isRunning = false;
+        timerState.endTime = null;
+      }
+      const mins = state.durations[state.mode][timerState.phase];
+      timerState.totalSeconds = mins * 60;
+      timerState.secondsLeft = mins * 60;
+      const key = getCurrentFocusKey();
+      delete state.savedTimers[key];
+      saveState();
+      updateTimerUI();
+      updateFocusBanner();
+    }
+
+    function completeNowManual() {
+      getAudioContext();
+      if (timerState.isRunning) {
+        syncRunningTimerWithClock(false);
+      }
+      if (timerState.phase === 'focus') {
+        const elapsedSeconds = Math.max(0, timerState.totalSeconds - timerState.secondsLeft);
+        const fullMins = state.durations[state.mode].focus;
+
+        if (elapsedSeconds > 0 && timerState.secondsLeft > 0) {
+          if (timerState.isRunning) {
+            freezeCurrentTimer();
+            updateTimerUI();
+            updateFocusBanner();
+          }
+          const elapsedMins = Math.max(1, Math.round(elapsedSeconds / 60));
+          const elapsedText = elapsedSeconds < 60
+            ? `${elapsedSeconds} segundos (se registra como 1 min)`
+            : `${elapsedMins} ${elapsedMins === 1 ? 'minuto' : 'minutos'}`;
+
+          document.getElementById('partial-complete-desc').innerHTML =
+            `Llevás transcurridos <strong>${elapsedText}</strong> de un bloque de ${fullMins} min. Elegí cuánto querés guardar en tu historial:`;
+          document.getElementById('partial-elapsed-badge').textContent = `${elapsedMins} min`;
+          document.getElementById('partial-full-badge').textContent = `${fullMins} min`;
+          document.getElementById('modal-partial-complete').dataset.elapsedMins = elapsedMins;
+          document.getElementById('modal-partial-complete').classList.remove('hidden');
+          return;
+        }
+      }
+      handleTimerComplete();
+    }
+
+    function confirmPartialComplete(choice) {
+      const modal = document.getElementById('modal-partial-complete');
+      const elapsedMins = parseInt(modal.dataset.elapsedMins || '1', 10);
+      closeModal('modal-partial-complete');
+      if (choice === 'elapsed') {
+        handleTimerComplete(elapsedMins);
+      } else {
+        handleTimerComplete();
+      }
+    }
+
+    function handleTimerComplete(customMinutesOverride = null) {
+      if (timerState.intervalId) {
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+      }
+      timerState.isRunning = false;
+      timerState.endTime = null;
+
+      const key = getCurrentFocusKey();
+      delete state.savedTimers[key];
+      saveState();
+      updateTimerUI();
+      updateFocusBanner();
+    }
+
+    function completeNowManual() {
+      getAudioContext();
+      if (timerState.phase === 'focus') {
+        const elapsedSeconds = Math.max(0, timerState.totalSeconds - timerState.secondsLeft);
+        const fullMins = state.durations[state.mode].focus;
+
+        if (elapsedSeconds > 0 && timerState.secondsLeft > 0) {
+          if (timerState.isRunning) {
+            clearInterval(timerState.intervalId);
+            timerState.isRunning = false;
+            updateTimerUI();
+          }
+          const elapsedMins = Math.max(1, Math.round(elapsedSeconds / 60));
+          const elapsedText = elapsedSeconds < 60
+            ? `${elapsedSeconds} segundos (se registra como 1 min)`
+            : `${elapsedMins} ${elapsedMins === 1 ? 'minuto' : 'minutos'}`;
+
+          document.getElementById('partial-complete-desc').innerHTML =
+            `Llevás transcurridos <strong>${elapsedText}</strong> de un bloque de ${fullMins} min. Elegí cuánto querés guardar en tu historial:`;
+          document.getElementById('partial-elapsed-badge').textContent = `${elapsedMins} min`;
+          document.getElementById('partial-full-badge').textContent = `${fullMins} min`;
+          document.getElementById('modal-partial-complete').dataset.elapsedMins = elapsedMins;
+          document.getElementById('modal-partial-complete').classList.remove('hidden');
+          return;
+        }
+      }
+      handleTimerComplete();
+    }
+
+    function confirmPartialComplete(choice) {
+      const modal = document.getElementById('modal-partial-complete');
+      const elapsedMins = parseInt(modal.dataset.elapsedMins || '1', 10);
+      closeModal('modal-partial-complete');
+      if (choice === 'elapsed') {
+        handleTimerComplete(elapsedMins);
+      } else {
+        handleTimerComplete();
+      }
+    }
+
+    function handleTimerComplete(customMinutesOverride = null) {
+      clearInterval(timerState.intervalId);
+      timerState.isRunning = false;
+
+      const key = getCurrentFocusKey();
+      delete state.savedTimers[key];
+
+      if (timerState.phase === 'focus') {
+        triggerConfiguredSound('focusEnd');
+        const info = getCurrentFocusDetails();
+        const mins = customMinutesOverride !== null ? customMinutesOverride : state.durations[state.mode].focus;
+        const sel = state.activeSelection[state.mode];
+
+        state.logs.unshift({
+          id: 'log-' + Date.now(),
+          mode: state.mode,
+          phase: 'focus',
+          categoryType: state.mode === 'study' ? sel.categoryType : 'area',
+          parentId: sel.parentId,
+          taskId: sel.taskId || null,
+          parentName: info.parentTitle,
+          taskName: info.taskTitle,
+          minutes: mins,
+          date: getTodayISO()
+        });
+
+        const currentCount = (state.cycleProgress[state.mode] || 0) + 1;
+        if (currentCount >= POMODOROS_PER_LONG_BREAK) {
+          state.cycleProgress[state.mode] = 0;
+          saveState();
+          updateDashboardSummaries();
+          showToast(`¡3er bloque listo (+${mins}m)! Toca descanso largo de ${state.durations[state.mode].longBreak} min`);
+          setPhase('longBreak');
+        } else {
+          state.cycleProgress[state.mode] = currentCount;
+          saveState();
+          updateDashboardSummaries();
+          showToast(`¡Bloque ${currentCount}/3 completado (+${mins}m)! Toca descanso de ${state.durations[state.mode].shortBreak} min`);
+          setPhase('shortBreak');
+        }
+      } else {
+        const breakPhase = timerState.phase;
+        const breakMins = state.durations[state.mode][breakPhase] || (breakPhase === 'longBreak' ? 15 : 5);
+        const info = getCurrentFocusDetails();
+        const sel = state.activeSelection[state.mode];
+
+        state.logs.unshift({
+          id: 'log-' + Date.now(),
+          mode: state.mode,
+          phase: breakPhase,
+          categoryType: state.mode === 'study' ? sel.categoryType : 'area',
+          parentId: sel.parentId,
+          taskId: sel.taskId || null,
+          parentName: info.parentTitle,
+          taskName: info.taskTitle,
+          minutes: breakMins,
+          date: getTodayISO()
+        });
+        saveState();
+
+        triggerConfiguredSound('breakEnd');
+        showToast('Descanso finalizado. ¡Volvamos al enfoque!');
+        setPhase('focus');
+      }
+    }
+
+    // ================= CAMBIO DE MODO Y PESTAÑAS =================
+    function switchMode(newMode) {
+      freezeCurrentTimer();
+      state.mode = newMode;
+      saveState();
+
+      const isStudy = newMode === 'study';
+      const btnStudy = document.getElementById('mode-btn-study');
+      const btnWork = document.getElementById('mode-btn-work');
+      const brandBadge = document.getElementById('brand-badge');
+      const navItemsLabel = document.getElementById('nav-items-label');
+
+      if (isStudy) {
+        btnStudy.className = 'py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-2 bg-cyan-600 text-white shadow-sm transition-all';
+        btnWork.className = 'py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 transition-all';
+        brandBadge.className = 'w-9 h-9 rounded-2xl bg-cyan-600 text-white flex items-center justify-center shadow-sm transition-colors';
+        navItemsLabel.textContent = 'Materias y Cursos';
+      } else {
+        btnWork.className = 'py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-2 bg-orange-600 text-white shadow-sm transition-all';
+        btnStudy.className = 'py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 transition-all';
+        brandBadge.className = 'w-9 h-9 rounded-2xl bg-orange-600 text-white flex items-center justify-center shadow-sm transition-colors';
+        navItemsLabel.textContent = 'Áreas y Tareas';
+      }
+
+      restoreOrInitTimerForCurrentFocus();
+      updateNavHighlight();
+      renderItemsView();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['timer', 'items', 'stats'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      updateNavHighlight();
+      if (tab === 'items') renderItemsView();
+      if (tab === 'stats') renderStatsView();
+    }
+
+    function updateNavHighlight() {
+      const isStudy = state.mode === 'study';
+      const activeClass = isStudy
+        ? 'py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-cyan-600 bg-cyan-50/80 font-bold transition'
+        : 'py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-orange-600 bg-orange-50/80 font-bold transition';
+      const inactiveClass = 'py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-700 font-semibold transition';
+
+      ['timer', 'items', 'stats'].forEach(t => {
+        document.getElementById(`nav-tab-${t}`).className = (t === state.activeTab) ? activeClass : inactiveClass;
+      });
+    }
+
+    // ================= ACTIVAR FOCO Y CONGELAR ANTERIOR =================
+    function selectFocus(categoryType, parentId, taskId = null) {
+      freezeCurrentTimer();
+
+      if (state.mode === 'study') {
+        state.activeSelection.study = { categoryType, parentId, taskId };
+      } else {
+        state.activeSelection.work = { parentId, taskId };
+      }
+      saveState();
+
+      restoreOrInitTimerForCurrentFocus();
+      closeModal('modal-focus-selector');
+      switchTab('timer');
+      showToast('Foco actualizado (tiempo previo guardado)');
+    }
+
+    function openFocusSelectorModal() {
+      const listEl = document.getElementById('focus-selector-list');
+      const titleEl = document.getElementById('focus-selector-title');
+
+      if (state.mode === 'study') {
+        titleEl.textContent = 'Elegí carrera, materia o curso';
+        let html = '';
+
+        state.studyData.programs.forEach(prog => {
+          if (prog.paused) return;
+          const progSubjects = state.studyData.subjects.filter(s => s.programId === prog.id);
+          if (progSubjects.length === 0) return;
+
+          html += `<div><p class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-700 mb-2">${prog.name}</p><div class="space-y-2">`;
+          progSubjects.forEach(subj => {
+            html += `
+              <div class="border border-slate-200 rounded-2xl p-3 space-y-1.5">
+                <button onclick="selectFocus('degree', '${subj.id}', null)" class="w-full text-left font-display font-bold text-sm text-slate-900 hover:text-cyan-700 flex items-center justify-between">
+                  <span>${subj.name}</span>
+                  <span class="text-[10px] bg-cyan-50 text-cyan-700 px-2 py-0.5 rounded-lg">General</span>
+                </button>
+                ${subj.tasks.map(t => `
+                  <button onclick="selectFocus('degree', '${subj.id}', '${t.id}')" class="w-full text-left pl-3 py-1.5 rounded-xl bg-slate-50 hover:bg-cyan-50 text-xs text-slate-700 flex items-center justify-between">
+                    <span>• ${t.title}</span>
+                    <span class="text-[10px] text-cyan-600 font-bold">Elegir</span>
+                  </button>
+                `).join('')}
+              </div>
+            `;
+          });
+          html += `</div></div>`;
+        });
+
+        if (state.studyData.courses.length > 0) {
+          html += `<div><p class="text-[11px] font-extrabold uppercase tracking-wider text-teal-700 mb-2 mt-3">Cursos y Formaciones</p><div class="space-y-2">`;
+          state.studyData.courses.forEach(crs => {
+            const catObj = state.studyData.courseCategories.find(c => c.id === crs.segment);
+            const segLabel = catObj ? catObj.name : 'Curso';
+            html += `
+              <div class="border border-slate-200 rounded-2xl p-3 space-y-1.5">
+                <button onclick="selectFocus('course', '${crs.id}', null)" class="w-full text-left font-display font-bold text-sm text-slate-900 hover:text-teal-700 flex items-center justify-between">
+                  <span>${crs.name}</span>
+                  <span class="text-[10px] bg-teal-50 text-teal-700 px-2 py-0.5 rounded-lg">${segLabel}</span>
+                </button>
+                ${crs.tasks.map(t => `
+                  <button onclick="selectFocus('course', '${crs.id}', '${t.id}')" class="w-full text-left pl-3 py-1.5 rounded-xl bg-slate-50 hover:bg-teal-50 text-xs text-slate-700 flex items-center justify-between">
+                    <span>• ${t.title}</span>
+                    <span class="text-[10px] text-teal-600 font-bold">Elegir</span>
+                  </button>
+                `).join('')}
+              </div>
+            `;
+          });
+          html += `</div></div>`;
+        }
+
+        if (!html) {
+          html = `<p class="text-xs text-slate-500 text-center py-6">Todavía no agregaste materias ni cursos. Andá a la pestaña <strong>Materias y Cursos</strong> para crear los tuyos.</p>`;
+        }
+
+        listEl.innerHTML = html;
+      } else {
+        titleEl.textContent = 'Elegí área o tarea laboral';
+        let html = `<div class="space-y-2">`;
+        state.workData.areas.forEach(area => {
+          html += `
+            <div class="border border-slate-200 rounded-2xl p-3 space-y-1.5">
+              <button onclick="selectFocus('area', '${area.id}', null)" class="w-full text-left font-display font-bold text-sm text-slate-900 hover:text-orange-700 flex items-center justify-between">
+                <span>${area.name}</span>
+                <span class="text-[10px] bg-orange-50 text-orange-700 px-2 py-0.5 rounded-lg">General</span>
+              </button>
+              ${area.tasks.map(t => `
+                <button onclick="selectFocus('area', '${area.id}', '${t.id}')" class="w-full text-left pl-3 py-1.5 rounded-xl bg-slate-50 hover:bg-orange-50 text-xs text-slate-700 flex items-center justify-between">
+                  <span>• ${t.title}</span>
+                  <span class="text-[10px] text-orange-600 font-bold">Elegir</span>
+                </button>
+              `).join('')}
+            </div>
+          `;
+        });
+        html += `</div>`;
+        listEl.innerHTML = html;
+      }
+
+      document.getElementById('modal-focus-selector').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ================= CELEBRACIÓN DE METAS CUMPLIDAS =================
+    function calculateGoalMetrics(filterFn) {
+      const relevantLogs = state.logs.filter(filterFn);
+      const focusLogs = relevantLogs.filter(l => (l.phase || 'focus') === 'focus');
+      const breakLogs = relevantLogs.filter(l => l.phase === 'shortBreak' || l.phase === 'longBreak');
+
+      const totalMinutes = focusLogs.reduce((acc, l) => acc + l.minutes, 0);
+      const totalBreaks = breakLogs.length;
+
+      const currentYear = String(new Date().getFullYear());
+      const distinctDaysThisYear = new Set(
+        relevantLogs
+          .filter(l => l.date && l.date.startsWith(currentYear))
+          .map(l => l.date)
+      ).size;
+
+      return { totalMinutes, totalBreaks, distinctDaysThisYear };
+    }
+
+    let currentSharedGoalData = null;
+
+    function triggerGoalCelebration(title, categoryLabel, isDegreeGraduation = false, metrics = { totalMinutes: 0, totalBreaks: 0, distinctDaysThisYear: 0 }) {
+      const pool = isDegreeGraduation ? DEGREE_GRADUATION_QUOTES : MOTIVATIONAL_QUOTES;
+      const randomQuote = pool[Math.floor(Math.random() * pool.length)];
+
+      currentSharedGoalData = {
+        title,
+        categoryLabel,
+        isDegreeGraduation,
+        metrics,
+        quote: randomQuote
+      };
+
+      const eyebrowEl = document.getElementById('achieved-goal-eyebrow');
+      const iconBoxEl = document.getElementById('achieved-goal-icon-box');
+      const iconEl = document.getElementById('achieved-goal-icon');
+      const quoteBoxEl = document.getElementById('achieved-goal-quote-box');
+      const quoteEl = document.getElementById('achieved-goal-quote');
+      const cardEl = document.getElementById('achieved-goal-card');
+
+      if (isDegreeGraduation) {
+        eyebrowEl.textContent = '¡Carrera Completada!';
+        eyebrowEl.className = 'text-[11px] font-extrabold uppercase tracking-widest text-indigo-600';
+        iconBoxEl.className = 'w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-amber-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-indigo-200';
+        iconEl.setAttribute('data-lucide', 'graduation-cap');
+        cardEl.className = 'bg-white w-full max-w-sm rounded-3xl p-5 sm:p-6 text-center shadow-2xl animate-fade-in space-y-4 border-2 border-indigo-200 my-auto';
+        quoteBoxEl.className = 'bg-indigo-50/90 border border-indigo-200/80 rounded-2xl p-3.5';
+        quoteEl.className = 'text-xs sm:text-sm font-semibold text-indigo-950 leading-relaxed italic';
+      } else {
+        eyebrowEl.textContent = '¡Meta Cumplida!';
+        eyebrowEl.className = 'text-[11px] font-extrabold uppercase tracking-widest text-amber-600';
+        iconBoxEl.className = 'w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-amber-200';
+        iconEl.setAttribute('data-lucide', 'trophy');
+        cardEl.className = 'bg-white w-full max-w-sm rounded-3xl p-5 sm:p-6 text-center shadow-2xl animate-fade-in space-y-4 border border-amber-100 my-auto';
+        quoteBoxEl.className = 'bg-amber-50/80 border border-amber-200/70 rounded-2xl p-3.5';
+        quoteEl.className = 'text-xs sm:text-sm font-semibold text-amber-950 leading-relaxed italic';
+      }
+
+      document.getElementById('achieved-goal-title').textContent = title;
+      document.getElementById('achieved-goal-category').textContent = categoryLabel;
+      document.getElementById('achieved-stat-hours').textContent = formatMinutes(metrics.totalMinutes);
+      document.getElementById('achieved-stat-breaks').textContent = String(metrics.totalBreaks);
+      document.getElementById('achieved-stat-days').textContent = `${metrics.distinctDaysThisYear} ${metrics.distinctDaysThisYear === 1 ? 'día' : 'días'}`;
+      quoteEl.textContent = `"${randomQuote}"`;
+
+      document.getElementById('modal-goal-achieved').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function generateGoalCardBlob(goalData) {
+      return new Promise((resolve) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1350;
+        const ctx = canvas.getContext('2d');
+
+        const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+        if (goalData.isDegreeGraduation) {
+          grad.addColorStop(0, '#EEF2FF');
+          grad.addColorStop(0.5, '#F5F3FF');
+          grad.addColorStop(1, '#FFFBEB');
+        } else {
+          grad.addColorStop(0, '#ECFEFF');
+          grad.addColorStop(0.5, '#F8FAFC');
+          grad.addColorStop(1, '#FFFBEB');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1080, 1350);
+
+        const drawRoundRect = (x, y, w, h, r) => {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        };
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.08)';
+        ctx.shadowBlur = 40;
+        ctx.shadowOffsetY = 16;
+        ctx.fillStyle = '#FFFFFF';
+        drawRoundRect(75, 90, 930, 1170, 56);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = goalData.isDegreeGraduation ? '#4F46E5' : '#D97706';
+        ctx.font = '800 30px sans-serif';
+        ctx.fillText(goalData.isDegreeGraduation ? '¡CARRERA COMPLETADA!' : '¡META CUMPLIDA!', 540, 195);
+
+        const badgeGrad = ctx.createLinearGradient(455, 245, 625, 415);
+        if (goalData.isDegreeGraduation) {
+          badgeGrad.addColorStop(0, '#6366F1');
+          badgeGrad.addColorStop(1, '#F59E0B');
+        } else {
+          badgeGrad.addColorStop(0, '#FBBF24');
+          badgeGrad.addColorStop(1, '#F97316');
+        }
+        ctx.fillStyle = badgeGrad;
+        drawRoundRect(460, 245, 160, 160, 42);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '72px sans-serif';
+        ctx.fillText(goalData.isDegreeGraduation ? '🎓' : '🏆', 540, 352);
+
+        const wrapText = (text, x, startY, maxWidth, lineHeight, font, color) => {
+          ctx.font = font;
+          ctx.fillStyle = color;
+          const words = text.split(' ');
+          let line = '';
+          let y = startY;
+          for (let n = 0; n < words.length; n++) {
+            const testLine = line + words[n] + ' ';
+            if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+              ctx.fillText(line.trim(), x, y);
+              line = words[n] + ' ';
+              y += lineHeight;
+            } else {
+              line = testLine;
+            }
+          }
+          ctx.fillText(line.trim(), x, y);
+          return y;
+        };
+
+        const titleEndY = wrapText(goalData.title, 540, 495, 800, 62, '800 50px sans-serif', '#0F172A');
+
+        ctx.font = '600 30px sans-serif';
+        ctx.fillStyle = '#64748B';
+        ctx.fillText(goalData.categoryLabel, 540, titleEndY + 55);
+
+        const statsY = titleEndY + 115;
+        ctx.fillStyle = '#F8FAFC';
+        drawRoundRect(135, statsY, 810, 190, 36);
+        ctx.fill();
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const cols = [
+          { val: formatMinutes(goalData.metrics.totalMinutes), lbl: 'Tiempo total', x: 270 },
+          { val: String(goalData.metrics.totalBreaks), lbl: 'Descansos', x: 540 },
+          { val: `${goalData.metrics.distinctDaysThisYear} ${goalData.metrics.distinctDaysThisYear === 1 ? 'día' : 'días'}`, lbl: 'Días en el año', x: 810 }
+        ];
+
+        cols.forEach((c, idx) => {
+          ctx.fillStyle = '#0F172A';
+          ctx.font = '800 42px sans-serif';
+          ctx.fillText(c.val, c.x, statsY + 86);
+          ctx.fillStyle = '#64748B';
+          ctx.font = '600 24px sans-serif';
+          ctx.fillText(c.lbl, c.x, statsY + 135);
+
+          if (idx < 2) {
+            ctx.strokeStyle = '#E2E8F0';
+            ctx.beginPath();
+            ctx.moveTo(c.x + 135, statsY + 35);
+            ctx.lineTo(c.x + 135, statsY + 155);
+            ctx.stroke();
+          }
+        });
+
+        const quoteY = statsY + 235;
+        ctx.fillStyle = goalData.isDegreeGraduation ? '#EEF2FF' : '#FFFBEB';
+        drawRoundRect(135, quoteY, 810, 230, 36);
+        ctx.fill();
+
+        wrapText(`"${goalData.quote}"`, 540, quoteY + 62, 730, 40, 'italic 600 27px sans-serif', goalData.isDegreeGraduation ? '#1E1B4B' : '#78350F');
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '700 24px sans-serif';
+        ctx.fillText('FocusFlow · Estudio & Trabajo', 540, 1210);
+
+        canvas.toBlob((blob) => resolve(blob), 'image/png');
+      });
+    }
+
+    async function shareCurrentGoalCard() {
+      if (!currentSharedGoalData) return;
+      const g = currentSharedGoalData;
+      const textSummary = `🏆 ${g.isDegreeGraduation ? '¡Carrera completada!' : '¡Meta cumplida!'} ${g.title} (${g.categoryLabel}) · ${formatMinutes(g.metrics.totalMinutes)} de enfoque, ${g.metrics.totalBreaks} descansos y ${g.metrics.distinctDaysThisYear} días trabajados en el año.`;
+
+      try {
+        const blob = await generateGoalCardBlob(g);
+        const file = blob ? new File([blob], 'logro-focusflow.png', { type: 'image/png' }) : null;
+
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: g.title,
+            text: textSummary,
+            files: [file]
+          });
+          return;
+        }
+
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `logro-${g.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Imagen del logro descargada para compartir');
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+
+      const tempArea = document.createElement('textarea');
+      tempArea.value = textSummary;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Resumen del logro copiado al portapapeles');
+      } catch (e) {
+        showToast('No se pudo compartir en este navegador');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    function completeStudyProgram(programId) {
+      const prog = state.studyData.programs.find(p => p.id === programId);
+      if (!prog) return;
+
+      const progSubjectIds = state.studyData.subjects
+        .filter(s => s.programId === programId)
+        .map(s => s.id);
+
+      const metrics = calculateGoalMetrics(
+        l => l.mode === 'study' && l.categoryType === 'degree' && progSubjectIds.includes(l.parentId)
+      );
+
+      state.archivedGoals.unshift({
+        id: 'goal-' + Date.now(),
+        title: prog.name,
+        category: 'Carrera / Formación',
+        date: getTodayISO(),
+        isGraduation: true,
+        metrics
+      });
+
+      state.studyData.subjects = state.studyData.subjects.filter(s => s.programId !== programId);
+
+      if (state.studyData.programs.length > 1) {
+        state.studyData.programs = state.studyData.programs.filter(p => p.id !== programId);
+      } else {
+        prog.name = 'Nueva Carrera / Formación';
+        prog.paused = false;
+      }
+
+      if (state.activeSelection.study.categoryType === 'degree' && progSubjectIds.includes(state.activeSelection.study.parentId)) {
+        const nextActiveSubj = state.studyData.subjects.find(s => {
+          const p = state.studyData.programs.find(pr => pr.id === s.programId);
+          return !p || !p.paused;
+        });
+        if (nextActiveSubj) {
+          state.activeSelection.study = { categoryType: 'degree', parentId: nextActiveSubj.id, taskId: null };
+        } else if (state.studyData.courses.length > 0) {
+          state.activeSelection.study = { categoryType: 'course', parentId: state.studyData.courses[0].id, taskId: null };
+        } else {
+          state.activeSelection.study = { categoryType: 'degree', parentId: null, taskId: null };
+        }
+      }
+
+      saveState();
+      updateFocusBanner();
+      renderItemsView();
+      triggerGoalCelebration(prog.name, 'Carrera / Formación Completada', true, metrics);
+    }
+
+    function toggleProgramPause(programId) {
+      const prog = state.studyData.programs.find(p => p.id === programId);
+      if (!prog) return;
+      prog.paused = !prog.paused;
+
+      if (prog.paused && state.activeSelection.study.categoryType === 'degree') {
+        const currentSubj = state.studyData.subjects.find(s => s.id === state.activeSelection.study.parentId);
+        if (currentSubj && currentSubj.programId === programId) {
+          const nextActiveSubj = state.studyData.subjects.find(s => {
+            const p = state.studyData.programs.find(pr => pr.id === s.programId);
+            return !p || !p.paused;
+          });
+          if (nextActiveSubj) {
+            state.activeSelection.study = { categoryType: 'degree', parentId: nextActiveSubj.id, taskId: null };
+          } else if (state.studyData.courses.length > 0) {
+            state.activeSelection.study = { categoryType: 'course', parentId: state.studyData.courses[0].id, taskId: null };
+          } else {
+            state.activeSelection.study = { categoryType: 'degree', parentId: null, taskId: null };
+          }
+          restoreOrInitTimerForCurrentFocus();
+        }
+      }
+
+      saveState();
+      renderItemsView();
+      showToast(prog.paused ? `"${prog.name}" pausada` : `"${prog.name}" reactivada`);
+    }
+
+    function completeStudyGoal(categoryType, itemId) {
+      if (categoryType === 'degree') {
+        const idx = state.studyData.subjects.findIndex(s => s.id === itemId);
+        if (idx === -1) return;
+        const [removed] = state.studyData.subjects.splice(idx, 1);
+        const prog = state.studyData.programs.find(p => p.id === removed.programId);
+        const catLabel = prog ? prog.name : 'Carrera';
+        const metrics = calculateGoalMetrics(
+          l => l.mode === 'study' && l.categoryType === 'degree' && l.parentId === itemId
+        );
+
+        state.archivedGoals.unshift({
+          id: 'goal-' + Date.now(),
+          title: removed.name,
+          category: catLabel,
+          date: getTodayISO(),
+          metrics
+        });
+        if (state.activeSelection.study.categoryType === 'degree' && state.activeSelection.study.parentId === itemId) {
+          const fallback = state.studyData.subjects[0];
+          state.activeSelection.study = fallback
+            ? { categoryType: 'degree', parentId: fallback.id, taskId: null }
+            : { categoryType: 'degree', parentId: null, taskId: null };
+        }
+        saveState();
+        updateFocusBanner();
+        renderItemsView();
+        triggerGoalCelebration(removed.name, catLabel, false, metrics);
+      } else {
+        const idx = state.studyData.courses.findIndex(c => c.id === itemId);
+        if (idx === -1) return;
+        const [removed] = state.studyData.courses.splice(idx, 1);
+        const catObj = state.studyData.courseCategories.find(c => c.id === removed.segment);
+        const catLabel = catObj ? `Curso · ${catObj.name}` : 'Curso finalizado';
+        const metrics = calculateGoalMetrics(
+          l => l.mode === 'study' && l.categoryType === 'course' && l.parentId === itemId
+        );
+
+        state.archivedGoals.unshift({
+          id: 'goal-' + Date.now(),
+          title: removed.name,
+          category: catLabel,
+          date: getTodayISO(),
+          metrics
+        });
+        if (state.activeSelection.study.categoryType === 'course' && state.activeSelection.study.parentId === itemId) {
+          const fallback = state.studyData.subjects[0];
+          state.activeSelection.study = fallback
+            ? { categoryType: 'degree', parentId: fallback.id, taskId: null }
+            : { categoryType: 'degree', parentId: null, taskId: null };
+        }
+        saveState();
+        updateFocusBanner();
+        renderItemsView();
+        triggerGoalCelebration(removed.name, catLabel, false, metrics);
+      }
+    }
+
+    function completeWorkProject(areaId, taskId) {
+      const area = state.workData.areas.find(a => a.id === areaId);
+      if (!area) return;
+      const idx = area.tasks.findIndex(t => t.id === taskId);
+      if (idx === -1) return;
+
+      const [removedTask] = area.tasks.splice(idx, 1);
+      const catLabel = `Trabajo · ${area.name}`;
+      const metrics = calculateGoalMetrics(
+        l => l.mode === 'work' && l.parentId === areaId && l.taskId === taskId
+      );
+
+      state.archivedGoals.unshift({
+        id: 'goal-' + Date.now(),
+        mode: 'work',
+        title: removedTask.title,
+        category: catLabel,
+        date: getTodayISO(),
+        metrics
+      });
+
+      if (state.activeSelection.work.parentId === areaId && state.activeSelection.work.taskId === taskId) {
+        state.activeSelection.work.taskId = null;
+        restoreOrInitTimerForCurrentFocus();
+      }
+
+      saveState();
+      updateFocusBanner();
+      renderItemsView();
+      triggerGoalCelebration(removedTask.title, catLabel, false, metrics);
+    }
+
+    // ================= RENOMBRAR ELEMENTOS =================
+    function openRenameModal(type, id, currentName) {
+      document.getElementById('rename-form-type').value = type;
+      document.getElementById('rename-form-id').value = id;
+      document.getElementById('rename-form-input').value = currentName;
+
+      const labels = {
+        program: 'Nombre de la carrera o formación',
+        subject: 'Nombre de la materia',
+        courseCategory: 'Nombre de la categoría de cursos',
+        course: 'Nombre del curso',
+        area: 'Nombre del área o proyecto'
+      };
+      document.getElementById('rename-modal-title').textContent = 'Editar nombre';
+      document.getElementById('rename-form-label').textContent = labels[type] || 'Nuevo nombre';
+      document.getElementById('modal-rename-item').classList.remove('hidden');
+      setTimeout(() => document.getElementById('rename-form-input').focus(), 80);
+    }
+
+    function handleRenameFormSubmit(e) {
+      e.preventDefault();
+      const type = document.getElementById('rename-form-type').value;
+      const id = document.getElementById('rename-form-id').value;
+      const val = document.getElementById('rename-form-input').value.trim();
+      if (!val) return;
+
+      if (type === 'program') {
+        const item = state.studyData.programs.find(p => p.id === id);
+        if (item) item.name = val;
+      } else if (type === 'subject') {
+        const item = state.studyData.subjects.find(s => s.id === id);
+        if (item) item.name = val;
+      } else if (type === 'courseCategory') {
+        const item = state.studyData.courseCategories.find(c => c.id === id);
+        if (item) item.name = val;
+      } else if (type === 'course') {
+        const item = state.studyData.courses.find(c => c.id === id);
+        if (item) item.name = val;
+      } else if (type === 'area') {
+        const item = state.workData.areas.find(a => a.id === id);
+        if (item) item.name = val;
+      }
+
+      saveState();
+      closeModal('modal-rename-item');
+      updateFocusBanner();
+      renderItemsView();
+      showToast('Nombre actualizado');
+    }
+
+    // ================= RENDERIZADO DE MATERIAS, CURSOS Y ÁREAS =================
+    function renderItemsView() {
+      const container = document.getElementById('items-container');
+
+      if (state.mode === 'study') {
+        let html = `
+          <div class="flex items-center justify-between bg-white px-4 py-3 rounded-2xl border border-cyan-100 shadow-xs">
+            <div>
+              <h2 class="font-display font-bold text-sm text-slate-900">Carreras y Formaciones</h2>
+              <p class="text-[11px] text-slate-400">Tecnicaturas, licenciaturas, posgrados o maestrías</p>
+            </div>
+            <button onclick="openAddModal('program')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1 transition active:scale-95">
+              <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i> + Carrera
+            </button>
+          </div>
+        `;
+
+        state.studyData.programs.forEach(prog => {
+          const progSubjects = state.studyData.subjects.filter(s => s.programId === prog.id);
+          const isPaused = !!prog.paused;
+
+          html += `
+            <div class="space-y-3 ${isPaused ? 'opacity-75' : ''}">
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h3 class="font-display font-bold text-base text-slate-900 truncate">${prog.name}</h3>
+                    <button onclick="openRenameModal('program', '${prog.id}', '${prog.name.replace(/'/g, "\\'")}')" title="Editar nombre de la carrera" class="text-slate-400 hover:text-cyan-700 p-1 rounded-lg hover:bg-white transition">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    ${isPaused ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800">En pausa</span>` : ''}
+                  </div>
+                  <p class="text-xs text-slate-400">Materias y tareas (ej. TP, parcial, final)</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="toggleProgramPause('${prog.id}')" title="${isPaused ? 'Reactivar carrera' : 'Pausar carrera temporalmente'}" class="p-2 rounded-xl border ${isPaused ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'} transition active:scale-95">
+                    <i data-lucide="${isPaused ? 'play' : 'pause'}" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button onclick="completeStudyProgram('${prog.id}')" title="Marcar toda la carrera como terminada" class="p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 border border-amber-200/80 transition active:scale-95">
+                    <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button onclick="openDeleteProgramModal('${prog.id}')" title="Eliminar carrera" class="p-2 rounded-xl bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 transition active:scale-95">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                  ${!isPaused ? `
+                    <button onclick="openAddModal('subject', '${prog.id}')" class="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs transition active:scale-95">
+                      <i data-lucide="plus" class="w-3.5 h-3.5"></i> Materia
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              ${progSubjects.length === 0 ? `
+                <div class="bg-white/70 rounded-2xl p-4 text-center border border-dashed border-slate-300">
+                  <p class="text-xs text-slate-500">Aún no hay materias en esta carrera. Tocá <strong>+ Materia</strong> para empezar.</p>
+                </div>
+              ` : `
+                <div class="space-y-3">
+                  ${progSubjects.map(subj => {
+                    const isActiveParent = state.activeSelection.study.categoryType === 'degree' && state.activeSelection.study.parentId === subj.id;
+                    return `
+                      <div class="bg-white rounded-3xl p-4 border ${isActiveParent ? 'border-cyan-400 ring-2 ring-cyan-100' : 'border-slate-100'} shadow-sm space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-1 min-w-0 flex-1">
+                            <button onclick="selectFocus('degree', '${subj.id}', null)" class="text-left min-w-0">
+                              <h4 class="font-display font-bold text-sm text-slate-900 truncate">${subj.name}</h4>
+                            </button>
+                            <button onclick="openRenameModal('subject', '${subj.id}', '${subj.name.replace(/'/g, "\\'")}')" title="Editar nombre de la materia" class="text-slate-400 hover:text-cyan-700 p-1 shrink-0">
+                              <i data-lucide="pencil" class="w-3 h-3"></i>
+                            </button>
+                          </div>
+                          <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="openAddModal('studyTask', '${subj.id}', 'degree')" class="px-2.5 py-1 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-700 text-[11px] font-bold flex items-center gap-1">
+                              <i data-lucide="plus" class="w-3 h-3"></i> Tarea
+                            </button>
+                            <button onclick="completeStudyGoal('degree', '${subj.id}')" title="Marcar materia como aprobada / terminada" class="p-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 transition" aria-label="Completar materia">
+                              <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteItem('subject', '${subj.id}')" class="p-1.5 text-slate-300 hover:text-rose-500 transition" aria-label="Eliminar materia">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                          ${subj.tasks.length === 0 ? `<p class="text-[11px] text-slate-400 italic">Sin tareas específicas aún</p>` : subj.tasks.map(t => {
+                            const isTaskFocused = isActiveParent && state.activeSelection.study.taskId === t.id;
+                            return `
+                              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl ${isTaskFocused ? 'bg-cyan-50 border border-cyan-200' : 'bg-slate-50'}">
+                                <span class="text-xs font-medium text-slate-700 truncate">${t.title}</span>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                  <button onclick="selectFocus('degree', '${subj.id}', '${t.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold ${isTaskFocused ? 'bg-cyan-600 text-white' : 'bg-white text-cyan-700 border border-cyan-200'}">
+                                    ${isTaskFocused ? 'En foco' : 'Foco'}
+                                  </button>
+                                  <button onclick="deleteTask('degree', '${subj.id}', '${t.id}')" class="text-slate-300 hover:text-rose-500 p-1">
+                                    <i data-lucide="x" class="w-3 h-3"></i>
+                                  </button>
+                                </div>
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          `;
+        });
+
+        html += `
+          <div class="space-y-3 pt-2 border-t border-slate-200/70">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="font-display font-bold text-base text-slate-900">Cursos y Formaciones</h2>
+                <p class="text-xs text-slate-400">Categorías personalizables (plataformas, áreas, habilidades)</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="openAddModal('courseCategory')" class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition active:scale-95">
+                  <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> Categoría
+                </button>
+                <button onclick="openAddModal('course')" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs transition active:scale-95">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Curso
+                </button>
+              </div>
+            </div>
+
+            ${state.studyData.courseCategories.map(cat => {
+              const catCourses = state.studyData.courses.filter(c => c.segment === cat.id);
+              return `
+                <div class="space-y-2 pt-1">
+                  <div class="flex items-center justify-between px-1">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-700">${cat.name}</span>
+                      <button onclick="openRenameModal('courseCategory', '${cat.id}', '${cat.name.replace(/'/g, "\\'")}')" title="Renombrar categoría" class="text-slate-400 hover:text-teal-700 p-0.5">
+                        <i data-lucide="pencil" class="w-3 h-3"></i>
+                      </button>
+                    </div>
+                    ${state.studyData.courseCategories.length > 1 ? `
+                      <button onclick="deleteCourseCategory('${cat.id}')" class="text-[10px] text-slate-400 hover:text-rose-500">Quitar</button>
+                    ` : ''}
+                  </div>
+
+                  ${catCourses.length === 0 ? `
+                    <p class="text-[11px] text-slate-400 italic px-1">Sin cursos en esta categoría</p>
+                  ` : catCourses.map(crs => {
+                    const isActiveParent = state.activeSelection.study.categoryType === 'course' && state.activeSelection.study.parentId === crs.id;
+                    return `
+                      <div class="bg-white rounded-3xl p-4 border ${isActiveParent ? 'border-teal-400 ring-2 ring-teal-100' : 'border-slate-100'} shadow-sm space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-1 min-w-0 flex-1">
+                            <button onclick="selectFocus('course', '${crs.id}', null)" class="text-left min-w-0">
+                              <h3 class="font-display font-bold text-sm text-slate-900 truncate">${crs.name}</h3>
+                            </button>
+                            <button onclick="openRenameModal('course', '${crs.id}', '${crs.name.replace(/'/g, "\\'")}')" title="Editar nombre del curso" class="text-slate-400 hover:text-teal-700 p-1 shrink-0">
+                              <i data-lucide="pencil" class="w-3 h-3"></i>
+                            </button>
+                          </div>
+                          <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="openAddModal('studyTask', '${crs.id}', 'course')" class="px-2.5 py-1 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-[11px] font-bold flex items-center gap-1">
+                              <i data-lucide="plus" class="w-3 h-3"></i> Tarea
+                            </button>
+                            <button onclick="completeStudyGoal('course', '${crs.id}')" title="Marcar curso como finalizado" class="p-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 transition" aria-label="Finalizar curso">
+                              <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteItem('course', '${crs.id}')" class="p-1.5 text-slate-300 hover:text-rose-500 transition">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                          ${crs.tasks.length === 0 ? `<p class="text-[11px] text-slate-400 italic">Sin módulos o tareas cargadas</p>` : crs.tasks.map(t => {
+                            const isTaskFocused = isActiveParent && state.activeSelection.study.taskId === t.id;
+                            return `
+                              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl ${isTaskFocused ? 'bg-teal-50 border border-teal-200' : 'bg-slate-50'}">
+                                <span class="text-xs font-medium text-slate-700 truncate">${t.title}</span>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                  <button onclick="selectFocus('course', '${crs.id}', '${t.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold ${isTaskFocused ? 'bg-teal-600 text-white' : 'bg-white text-teal-700 border border-teal-200'}">
+                                    ${isTaskFocused ? 'En foco' : 'Foco'}
+                                  </button>
+                                  <button onclick="deleteTask('course', '${crs.id}', '${t.id}')" class="text-slate-300 hover:text-rose-500 p-1">
+                                    <i data-lucide="x" class="w-3 h-3"></i>
+                                  </button>
+                                </div>
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        if (state.archivedGoals && state.archivedGoals.length > 0) {
+          html += `
+            <div class="space-y-2.5 pt-2 border-t border-slate-200/70">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
+                <h3 class="font-display font-bold text-sm text-slate-800">Logros Cumplidos (${state.archivedGoals.length})</h3>
+              </div>
+              <div class="space-y-2">
+                ${state.archivedGoals.slice(0, 6).map(g => {
+                  const m = g.metrics || { totalMinutes: 0, totalBreaks: 0, distinctDaysThisYear: 0 };
+                  return `
+                    <div class="bg-amber-50/70 border border-amber-200/60 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <p class="font-display font-bold text-xs text-slate-800 truncate">${g.isGraduation ? '🎓 ' : ''}${g.title}</p>
+                        <p class="text-[10px] text-amber-800/90 mt-0.5">
+                          ${g.category} · <strong>${formatMinutes(m.totalMinutes)}</strong> · ${m.totalBreaks} descansos · ${m.distinctDaysThisYear} días
+                        </p>
+                      </div>
+                      <button onclick="reopenGoalCard('${g.id}')" title="Ver ficha de logro" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold shrink-0">
+                        Ver ficha
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        container.innerHTML = html;
+      } else {
+        let html = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-display font-bold text-base text-slate-900">Áreas y Proyectos Laborales</h2>
+              <p class="text-xs text-slate-400">Organizá tus tareas de trabajo</p>
+            </div>
+            <button onclick="openAddModal('area')" class="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs transition active:scale-95">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Área
+            </button>
+          </div>
+          <div class="space-y-3">
+        `;
+
+        state.workData.areas.forEach(area => {
+          const isActiveParent = state.activeSelection.work.parentId === area.id;
+          html += `
+            <div class="bg-white rounded-3xl p-4 border ${isActiveParent ? 'border-orange-400 ring-2 ring-orange-100' : 'border-slate-100'} shadow-sm space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1 min-w-0 flex-1">
+                  <button onclick="selectFocus('area', '${area.id}', null)" class="text-left min-w-0">
+                    <h3 class="font-display font-bold text-sm text-slate-900 truncate">${area.name}</h3>
+                  </button>
+                  <button onclick="openRenameModal('area', '${area.id}', '${area.name.replace(/'/g, "\\'")}')" title="Editar nombre del área" class="text-slate-400 hover:text-orange-700 p-1 shrink-0">
+                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                  </button>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openAddModal('workTask', '${area.id}', 'area')" class="px-2.5 py-1 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 text-[11px] font-bold flex items-center gap-1">
+                    <i data-lucide="plus" class="w-3 h-3"></i> Tarea
+                  </button>
+                  ${state.workData.areas.length > 1 ? `
+                    <button onclick="deleteItem('area', '${area.id}')" class="p-1 text-slate-300 hover:text-rose-500">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                ${area.tasks.length === 0 ? `<p class="text-[11px] text-slate-400 italic">Sin proyectos o tareas cargadas</p>` : area.tasks.map(t => {
+                  const isTaskFocused = isActiveParent && state.activeSelection.work.taskId === t.id;
+                  return `
+                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl ${isTaskFocused ? 'bg-orange-50 border border-orange-200' : 'bg-slate-50'}">
+                      <span class="text-xs font-medium text-slate-700 truncate">${t.title}</span>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="selectFocus('area', '${area.id}', '${t.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold ${isTaskFocused ? 'bg-orange-600 text-white' : 'bg-white text-orange-700 border border-orange-200'}">
+                          ${isTaskFocused ? 'En foco' : 'Foco'}
+                        </button>
+                        <button onclick="completeWorkProject('${area.id}', '${t.id}')" title="Marcar proyecto/tarea como culminado" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-600 transition" aria-label="Completar proyecto">
+                          <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteTask('area', '${area.id}', '${t.id}')" class="text-slate-300 hover:text-rose-500 p-1" aria-label="Eliminar tarea">
+                          <i data-lucide="x" class="w-3 h-3"></i>
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        });
+
+        html += `</div>`;
+
+        const workArchivedGoals = (state.archivedGoals || []).filter(g => g.mode === 'work');
+        if (workArchivedGoals.length > 0) {
+          html += `
+            <div class="space-y-2.5 pt-2 border-t border-slate-200/70">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
+                <h3 class="font-display font-bold text-sm text-slate-800">Proyectos Culminados (${workArchivedGoals.length})</h3>
+              </div>
+              <div class="space-y-2">
+                ${workArchivedGoals.slice(0, 6).map(g => {
+                  const m = g.metrics || { totalMinutes: 0, totalBreaks: 0, distinctDaysThisYear: 0 };
+                  return `
+                    <div class="bg-amber-50/70 border border-amber-200/60 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <p class="font-display font-bold text-xs text-slate-800 truncate">${g.title}</p>
+                        <p class="text-[10px] text-amber-800/90 mt-0.5">
+                          ${g.category} · <strong>${formatMinutes(m.totalMinutes)}</strong> · ${m.totalBreaks} descansos · ${m.distinctDaysThisYear} días
+                        </p>
+                      </div>
+                      <button onclick="reopenGoalCard('${g.id}')" title="Ver ficha de logro" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold shrink-0">
+                        Ver ficha
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        container.innerHTML = html;
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function reopenGoalCard(goalId) {
+      const g = state.archivedGoals.find(item => item.id === goalId);
+      if (!g) return;
+      const metrics = g.metrics || { totalMinutes: 0, totalBreaks: 0, distinctDaysThisYear: 0 };
+      triggerGoalCelebration(g.title, g.category, !!g.isGraduation, metrics);
+    }
+
+    function openAddModal(type, parentId = '', extra = '') {
+      document.getElementById('add-form-type').value = type;
+      document.getElementById('add-form-parent-id').value = parentId;
+      document.getElementById('add-form-input').value = '';
+
+      const segWrapper = document.getElementById('course-segment-wrapper');
+      const segSelect = document.getElementById('add-form-segment');
+      segWrapper.classList.add('hidden');
+
+      const titles = {
+        program: ['Nueva Carrera / Formación', 'Nombre (ej. Maestría, Licenciatura, Tecnicatura)'],
+        subject: ['Nueva Materia', 'Nombre de la materia'],
+        courseCategory: ['Nueva Categoría de Cursos', 'Nombre (ej. Idiomas, Diseño, Coursera, Marketing)'],
+        course: ['Nuevo Curso', 'Nombre del curso'],
+        studyTask: ['Nueva Tarea de Estudio', 'Ej. TP 1, Resumen Unidad 2, Parcial'],
+        area: ['Nueva Área o Proyecto', 'Nombre del área o cliente'],
+        workTask: ['Nueva Tarea Laboral', 'Descripción breve de la tarea']
+      };
+
+      const [t, l] = titles[type] || ['Agregar', 'Nombre'];
+      document.getElementById('add-modal-title').textContent = t;
+      document.getElementById('add-form-label').textContent = l;
+
+      if (type === 'course') {
+        segSelect.innerHTML = state.studyData.courseCategories
+          .map(c => `<option value="${c.id}">${c.name}</option>`)
+          .join('');
+        segWrapper.classList.remove('hidden');
+      }
+      if (type === 'studyTask') {
+        document.getElementById('add-form-parent-id').dataset.categoryType = extra;
+      }
+
+      document.getElementById('modal-add-item').classList.remove('hidden');
+      setTimeout(() => document.getElementById('add-form-input').focus(), 80);
+    }
+
+    function handleAddFormSubmit(e) {
+      e.preventDefault();
+      const type = document.getElementById('add-form-type').value;
+      const parentId = document.getElementById('add-form-parent-id').value;
+      const val = document.getElementById('add-form-input').value.trim();
+      if (!val) return;
+
+      if (type === 'program') {
+        state.studyData.programs.push({
+          id: 'prog-' + Date.now(),
+          name: val,
+          paused: false
+        });
+      } else if (type === 'subject') {
+        const targetProgId = parentId || state.studyData.programs[0]?.id || 'prog-1';
+        const newSubj = { id: 'subj-' + Date.now(), programId: targetProgId, name: val, tasks: [] };
+        state.studyData.subjects.push(newSubj);
+        if (!state.activeSelection.study.parentId) {
+          state.activeSelection.study = { categoryType: 'degree', parentId: newSubj.id, taskId: null };
+        }
+      } else if (type === 'courseCategory') {
+        state.studyData.courseCategories.push({
+          id: 'cat-' + Date.now(),
+          name: val
+        });
+      } else if (type === 'course') {
+        const segment = document.getElementById('add-form-segment').value || state.studyData.courseCategories[0]?.id || 'cat-general';
+        const newCrs = { id: 'crs-' + Date.now(), name: val, segment, tasks: [] };
+        state.studyData.courses.push(newCrs);
+        if (!state.activeSelection.study.parentId) {
+          state.activeSelection.study = { categoryType: 'course', parentId: newCrs.id, taskId: null };
+        }
+      } else if (type === 'studyTask') {
+        const catType = document.getElementById('add-form-parent-id').dataset.categoryType;
+        const list = catType === 'course' ? state.studyData.courses : state.studyData.subjects;
+        const parent = list.find(item => item.id === parentId);
+        if (parent) {
+          const newTask = { id: 'st-' + Date.now(), title: val };
+          parent.tasks.push(newTask);
+          state.activeSelection.study = { categoryType: catType, parentId: parent.id, taskId: newTask.id };
+        }
+      } else if (type === 'area') {
+        const newArea = { id: 'area-' + Date.now(), name: val, tasks: [] };
+        state.workData.areas.push(newArea);
+        if (!state.activeSelection.work.parentId) {
+          state.activeSelection.work = { parentId: newArea.id, taskId: null };
+        }
+      } else if (type === 'workTask') {
+        const area = state.workData.areas.find(a => a.id === parentId);
+        if (area) {
+          const newTask = { id: 'wt-' + Date.now(), title: val };
+          area.tasks.push(newTask);
+          state.activeSelection.work = { parentId: area.id, taskId: newTask.id };
+        }
+      }
+
+      saveState();
+      closeModal('modal-add-item');
+      updateFocusBanner();
+      renderItemsView();
+      showToast('Guardado correctamente');
+    }
+
+    function deleteCourseCategory(catId) {
+      if (state.studyData.courseCategories.length <= 1) return;
+      const fallbackCat = state.studyData.courseCategories.find(c => c.id !== catId);
+      state.studyData.courses.forEach(crs => {
+        if (crs.segment === catId) crs.segment = fallbackCat.id;
+      });
+      state.studyData.courseCategories = state.studyData.courseCategories.filter(c => c.id !== catId);
+      saveState();
+      renderItemsView();
+      showToast('Categoría eliminada');
+    }
+
+    function openDeleteProgramModal(programId) {
+      const prog = state.studyData.programs.find(p => p.id === programId);
+      if (!prog) return;
+      document.getElementById('delete-program-id').value = programId;
+      document.getElementById('delete-program-desc').innerHTML =
+        `¿Querés eliminar <strong>"${prog.name}"</strong>? Se quitarán sus materias y tareas asociadas (las horas que ya hayas sumado en Estadísticas se mantienen intactas).`;
+      document.getElementById('modal-delete-program').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function confirmDeleteProgram() {
+      const programId = document.getElementById('delete-program-id').value;
+      if (!programId) return;
+
+      const removedSubjectIds = state.studyData.subjects
+        .filter(s => s.programId === programId)
+        .map(s => s.id);
+
+      state.studyData.subjects = state.studyData.subjects.filter(s => s.programId !== programId);
+      state.studyData.programs = state.studyData.programs.filter(p => p.id !== programId);
+
+      if (state.activeSelection.study.categoryType === 'degree' && removedSubjectIds.includes(state.activeSelection.study.parentId)) {
+        const nextSubj = state.studyData.subjects.find(s => {
+          const p = state.studyData.programs.find(pr => pr.id === s.programId);
+          return !p || !p.paused;
+        });
+        if (nextSubj) {
+          state.activeSelection.study = { categoryType: 'degree', parentId: nextSubj.id, taskId: null };
+        } else if (state.studyData.courses.length > 0) {
+          state.activeSelection.study = { categoryType: 'course', parentId: state.studyData.courses[0].id, taskId: null };
+        } else {
+          state.activeSelection.study = { categoryType: 'degree', parentId: null, taskId: null };
+        }
+        restoreOrInitTimerForCurrentFocus();
+      }
+
+      saveState();
+      closeModal('modal-delete-program');
+      updateFocusBanner();
+      renderItemsView();
+      showToast('Carrera eliminada');
+    }
+
+    function deleteItem(type, id) {
+      if (type === 'subject') {
+        state.studyData.subjects = state.studyData.subjects.filter(s => s.id !== id);
+        if (state.activeSelection.study.parentId === id) {
+          const next = state.studyData.subjects[0];
+          state.activeSelection.study = next
+            ? { categoryType: 'degree', parentId: next.id, taskId: null }
+            : { categoryType: 'degree', parentId: null, taskId: null };
+        }
+      } else if (type === 'course') {
+        state.studyData.courses = state.studyData.courses.filter(c => c.id !== id);
+        if (state.activeSelection.study.parentId === id) {
+          const next = state.studyData.subjects[0];
+          state.activeSelection.study = next
+            ? { categoryType: 'degree', parentId: next.id, taskId: null }
+            : { categoryType: 'degree', parentId: null, taskId: null };
+        }
+      } else if (type === 'area') {
+        state.workData.areas = state.workData.areas.filter(a => a.id !== id);
+        if (state.activeSelection.work.parentId === id && state.workData.areas[0]) {
+          state.activeSelection.work = { parentId: state.workData.areas[0].id, taskId: null };
+        }
+      }
+      saveState();
+      updateFocusBanner();
+      renderItemsView();
+    }
+
+    function deleteTask(catType, parentId, taskId) {
+      if (catType === 'area') {
+        const area = state.workData.areas.find(a => a.id === parentId);
+        if (area) area.tasks = area.tasks.filter(t => t.id !== taskId);
+        if (state.activeSelection.work.taskId === taskId) state.activeSelection.work.taskId = null;
+      } else {
+        const list = catType === 'course' ? state.studyData.courses : state.studyData.subjects;
+        const parent = list.find(i => i.id === parentId);
+        if (parent) parent.tasks = parent.tasks.filter(t => t.id !== taskId);
+        if (state.activeSelection.study.taskId === taskId) state.activeSelection.study.taskId = null;
+      }
+      saveState();
+      updateFocusBanner();
+      renderItemsView();
+    }
+
+    // ================= ESTADÍSTICAS Y REPORTES =================
+    function formatMinutes(totalMins) {
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    function isDateInPeriod(dateStr, period) {
+      if (period === 'all') return true;
+      const todayStr = getTodayISO();
+      if (period === 'day') return dateStr === todayStr;
+
+      const target = new Date(dateStr + 'T00:00:00');
+      const now = new Date(todayStr + 'T00:00:00');
+
+      if (period === 'week') {
+        const diffDays = Math.floor((now - target) / (1000 * 60 * 60 * 24));
+        return diffDays >= 0 && diffDays < 7;
+      }
+      if (period === 'month') {
+        return target.getFullYear() === now.getFullYear() && target.getMonth() === now.getMonth();
+      }
+      if (period === 'year') {
+        return target.getFullYear() === now.getFullYear();
+      }
+      return true;
+    }
+
+    function setStatsPeriod(period) {
+      state.statsPeriod = period;
+      ['day', 'week', 'month', 'year', 'all'].forEach(p => {
+        const btn = document.getElementById(`period-btn-${p}`);
+        if (p === period) {
+          btn.className = 'py-2 rounded-xl text-[11px] font-bold bg-slate-900 text-white transition';
+        } else {
+          btn.className = 'py-2 rounded-xl text-[11px] font-bold text-slate-500 hover:text-slate-800 transition';
+        }
+      });
+      renderStatsView();
+    }
+
+    function updateDashboardSummaries() {
+      const todayStudyMins = state.logs
+        .filter(l => l.mode === 'study' && (l.phase || 'focus') === 'focus' && isDateInPeriod(l.date, 'day'))
+        .reduce((acc, l) => acc + l.minutes, 0);
+      const todayWorkMins = state.logs
+        .filter(l => l.mode === 'work' && (l.phase || 'focus') === 'focus' && isDateInPeriod(l.date, 'day'))
+        .reduce((acc, l) => acc + l.minutes, 0);
+
+      document.getElementById('today-study-summary').textContent = formatMinutes(todayStudyMins);
+      document.getElementById('today-work-summary').textContent = formatMinutes(todayWorkMins);
+    }
+
+    function renderStatsView() {
+      const filtered = state.logs.filter(l => (l.phase || 'focus') === 'focus' && isDateInPeriod(l.date, state.statsPeriod));
+      const studyLogs = filtered.filter(l => l.mode === 'study');
+      const workLogs = filtered.filter(l => l.mode === 'work');
+
+      const studyMins = studyLogs.reduce((acc, l) => acc + l.minutes, 0);
+      const workMins = workLogs.reduce((acc, l) => acc + l.minutes, 0);
+
+      document.getElementById('stat-study-total').textContent = formatMinutes(studyMins);
+      document.getElementById('stat-study-sessions').textContent = `${studyLogs.length} ${studyLogs.length === 1 ? 'bloque' : 'bloques'}`;
+
+      document.getElementById('stat-work-total').textContent = formatMinutes(workMins);
+      document.getElementById('stat-work-sessions').textContent = `${workLogs.length} ${workLogs.length === 1 ? 'bloque' : 'bloques'}`;
+
+      const grouped = {};
+      filtered.forEach(l => {
+        const key = `${l.mode}::${l.parentName}`;
+        if (!grouped[key]) {
+          grouped[key] = {
+            mode: l.mode,
+            categoryType: l.categoryType,
+            parentId: l.parentId,
+            name: l.parentName,
+            minutes: 0,
+            blocks: 0
+          };
+        }
+        grouped[key].minutes += l.minutes;
+        grouped[key].blocks += 1;
+      });
+
+      const items = Object.values(grouped).sort((a, b) => b.minutes - a.minutes);
+      const maxMins = items.length > 0 ? items[0].minutes : 1;
+      const listEl = document.getElementById('stats-breakdown-list');
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Aún no hay bloques registrados en este período.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(item => {
+        const pct = Math.max(8, Math.round((item.minutes / maxMins) * 100));
+        const barColor = item.mode === 'study' ? 'bg-cyan-600' : 'bg-orange-500';
+        let badgeText = item.mode === 'work' ? 'Área / Proyecto' : 'Curso / Formación';
+        if (item.mode === 'study' && item.categoryType === 'degree') {
+          const subj = state.studyData.subjects.find(s => s.id === item.parentId);
+          const prog = subj ? state.studyData.programs.find(p => p.id === subj.programId) : null;
+          badgeText = prog ? prog.name : 'Carrera';
+        }
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <div>
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">${badgeText}</span>
+                <span class="font-bold text-slate-800">${item.name}</span>
+              </div>
+              <span class="font-display font-extrabold text-slate-900">${formatMinutes(item.minutes)}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ================= REGISTRO MANUAL CON SELECTOR DE ACTIVIDAD =================
+    function openManualLogModal() {
+      document.getElementById('manual-date').value = getTodayISO();
+      setManualLogMode(state.mode || 'study');
+      document.getElementById('modal-manual-log').classList.remove('hidden');
+    }
+
+    function setManualLogMode(mode) {
+      document.getElementById('manual-mode-input').value = mode;
+      const btnStudy = document.getElementById('manual-mode-study');
+      const btnWork = document.getElementById('manual-mode-work');
+
+      if (mode === 'study') {
+        btnStudy.className = 'py-2 rounded-lg text-xs font-bold bg-cyan-600 text-white shadow-xs transition';
+        btnWork.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      } else {
+        btnWork.className = 'py-2 rounded-lg text-xs font-bold bg-orange-600 text-white shadow-xs transition';
+        btnStudy.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      }
+
+      populateManualTargetOptions(mode);
+    }
+
+    function populateManualTargetOptions(mode) {
+      const select = document.getElementById('manual-target-select');
+      let optionsHtml = '';
+      const activeSel = state.activeSelection[mode];
+
+      if (mode === 'study') {
+        state.studyData.programs.forEach(prog => {
+          const subs = state.studyData.subjects.filter(s => s.programId === prog.id);
+          if (subs.length > 0) {
+            optionsHtml += `<optgroup label="${prog.name}">`;
+            subs.forEach(subj => {
+              const isParentSelected = activeSel.categoryType === 'degree' && activeSel.parentId === subj.id && !activeSel.taskId;
+              optionsHtml += `<option value="degree::${subj.id}::" ${isParentSelected ? 'selected' : ''}>${subj.name} (General)</option>`;
+              subj.tasks.forEach(t => {
+                const isTaskSelected = activeSel.categoryType === 'degree' && activeSel.parentId === subj.id && activeSel.taskId === t.id;
+                optionsHtml += `<option value="degree::${subj.id}::${t.id}" ${isTaskSelected ? 'selected' : ''}>${subj.name} → ${t.title}</option>`;
+              });
+            });
+            optionsHtml += `</optgroup>`;
+          }
+        });
+
+        if (state.studyData.courses.length > 0) {
+          optionsHtml += `<optgroup label="Cursos y Formaciones">`;
+          state.studyData.courses.forEach(crs => {
+            const isParentSelected = activeSel.categoryType === 'course' && activeSel.parentId === crs.id && !activeSel.taskId;
+            optionsHtml += `<option value="course::${crs.id}::" ${isParentSelected ? 'selected' : ''}>${crs.name} (General)</option>`;
+            crs.tasks.forEach(t => {
+              const isTaskSelected = activeSel.categoryType === 'course' && activeSel.parentId === crs.id && activeSel.taskId === t.id;
+              optionsHtml += `<option value="course::${crs.id}::${t.id}" ${isTaskSelected ? 'selected' : ''}>${crs.name} → ${t.title}</option>`;
+            });
+          });
+          optionsHtml += `</optgroup>`;
+        }
+
+        if (!optionsHtml) {
+          optionsHtml = `<option value="degree::::">Estudio general (Creá materias en Materias y Cursos)</option>`;
+        }
+      } else {
+        state.workData.areas.forEach(area => {
+          const isParentSelected = activeSel.parentId === area.id && !activeSel.taskId;
+          optionsHtml += `<option value="area::${area.id}::" ${isParentSelected ? 'selected' : ''}>${area.name} (General)</option>`;
+          area.tasks.forEach(t => {
+            const isTaskSelected = activeSel.parentId === area.id && activeSel.taskId === t.id;
+            optionsHtml += `<option value="area::${area.id}::${t.id}" ${isTaskSelected ? 'selected' : ''}>${area.name} → ${t.title}</option>`;
+          });
+        });
+      }
+
+      select.innerHTML = optionsHtml;
+    }
+
+    function handleManualLogSubmit(e) {
+      e.preventDefault();
+      const mins = parseInt(document.getElementById('manual-minutes').value, 10);
+      const dateVal = document.getElementById('manual-date').value;
+      const modeVal = document.getElementById('manual-mode-input').value || 'study';
+      const targetRaw = document.getElementById('manual-target-select').value;
+      if (!mins || !dateVal) return;
+
+      const [categoryType, parentId, taskId] = targetRaw.split('::');
+      let parentName = modeVal === 'study' ? 'Estudio general' : 'Trabajo general';
+      let taskName = 'Sesión registrada manualmente';
+
+      if (modeVal === 'study') {
+        if (categoryType === 'course') {
+          const crs = state.studyData.courses.find(c => c.id === parentId);
+          if (crs) {
+            parentName = crs.name;
+            const t = crs.tasks.find(tk => tk.id === taskId);
+            taskName = t ? t.title : 'Estudio general del curso';
+          }
+        } else {
+          const subj = state.studyData.subjects.find(s => s.id === parentId);
+          if (subj) {
+            parentName = subj.name;
+            const t = subj.tasks.find(tk => tk.id === taskId);
+            taskName = t ? t.title : 'Estudio general de la materia';
+          }
+        }
+      } else {
+        const area = state.workData.areas.find(a => a.id === parentId);
+        if (area) {
+          parentName = area.name;
+          const t = area.tasks.find(tk => tk.id === taskId);
+          taskName = t ? t.title : 'Bloque de trabajo general';
+        }
+      }
+
+      state.logs.unshift({
+        id: 'log-' + Date.now(),
+        mode: modeVal,
+        phase: 'focus',
+        categoryType: categoryType || (modeVal === 'study' ? 'degree' : 'area'),
+        parentId: parentId || null,
+        taskId: taskId || null,
+        parentName,
+        taskName,
+        minutes: mins,
+        date: dateVal
+      });
+
+      saveState();
+      closeModal('modal-manual-log');
+      updateDashboardSummaries();
+      renderStatsView();
+      showToast(`+${mins} min sumados a ${parentName}`);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    // ================= INICIALIZACIÓN =================
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && timerState.isRunning) {
+        syncRunningTimerWithClock(true);
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (timerState.isRunning) {
+        syncRunningTimerWithClock(true);
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyBgTheme();
+      updateSoundSummaryLabel();
+      const circle = document.getElementById('progress-circle');
+      circle.style.strokeDasharray = `${RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`;
+      switchMode(state.mode);
+      updateDashboardSummaries();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
